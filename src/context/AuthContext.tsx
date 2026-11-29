@@ -48,11 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [userRole, setUserRole] = useState<UserRole>(() => resolveRole(null));
 
   const [userName, setUserName] = useState<string>(() => {
-    return localStorage.getItem("hireshield_user_name") || "Sarah Jenkins";
+    return localStorage.getItem("hireshield_user_name") || "";
   });
 
   const [userEmail, setUserEmail] = useState<string>(() => {
-    return localStorage.getItem("hireshield_user_email") || "sarah.jenkins@enterprise-recruit.com";
+    return localStorage.getItem("hireshield_user_email") || "";
   });
 
   const [userId, setUserId] = useState<string>(() => {

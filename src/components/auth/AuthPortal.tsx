@@ -334,7 +334,11 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
       return;
     }
     const fullOtp = otpCode.join("");
-    const codeToVerify = fullOtp.length === 6 ? fullOtp : serverOtp || "849201";
+    if (fullOtp.length !== 6) {
+      setErrorText("Please enter all 6 digits of your verification code.");
+      return;
+    }
+    const codeToVerify = fullOtp;
 
     setIsSubmitting(true);
     setErrorText("");

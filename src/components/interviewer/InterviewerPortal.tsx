@@ -13,6 +13,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { ScheduledInterview, InterviewRubricEvaluation, AIEvaluationReport } from "../../types";
 import { MOCK_SCHEDULED_INTERVIEWS, MOCK_CODING_CHALLENGES } from "../../mockData";
+import { isSupabaseConnected } from "../../supabaseClient";
 
 interface InterviewerPortalProps {
   interviewerName: string;
@@ -65,6 +66,8 @@ export default function InterviewerPortal({
   ]);
 
   const [evaluationSaved, setEvaluationSaved] = useState(false);
+  const [copiedPromptIdx, setCopiedPromptIdx] = useState<number | null>(null);
+  const [pushedChallenge, setPushedChallenge] = useState<string | null>(null);
 
   const handleCreateInterview = (e: React.FormEvent) => {
     e.preventDefault();
@@ -315,11 +318,15 @@ export default function InterviewerPortal({
                     <div 
                       key={i}
                       className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 hover:border-indigo-300 transition-all cursor-pointer"
-                      onClick={() => alert(`Prompt copied to clipboard for candidate: "${prompt}"`)}
+                      onClick={() => {
+                        navigator.clipboard?.writeText(prompt).catch(() => {});
+                        setCopiedPromptIdx(i);
+                        setTimeout(() => setCopiedPromptIdx((prev) => (prev === i ? null : prev)), 2000);
+                      }}
                     >
                       <div className="flex items-center justify-between text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">
                         <span>SUGGESTED QUESTION #{i + 1}</span>
-                        <span>Click to Copy</span>
+                        <span>{copiedPromptIdx === i ? "✓ Copied!" : "Click to Copy"}</span>
                       </div>
                       <p className="leading-relaxed font-sans">{prompt}</p>
                     </div>
@@ -328,14 +335,24 @@ export default function InterviewerPortal({
 
                 {/* Dispatch Coding Challenge Quick Pill */}
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-2">
-                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
-                    Push Algorithm to Candidate Editor:
-                  </span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+                      Push Algorithm to Candidate Editor:
+                    </span>
+                    {pushedChallenge && (
+                      <span className="text-[10px] font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        ✓ Pushed "{pushedChallenge}"
+                      </span>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     {MOCK_CODING_CHALLENGES.map((ch) => (
                       <button
                         key={ch.id}
-                        onClick={() => alert(`Pushed challenge "${ch.title}" directly to candidate editor!`)}
+                        onClick={() => {
+                          setPushedChallenge(ch.title);
+                          setTimeout(() => setPushedChallenge((prev) => (prev === ch.title ? null : prev)), 2500);
+                        }}
                         className="p-2 bg-slate-50 dark:bg-slate-900 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border border-slate-200 dark:border-slate-700 rounded-xl text-left text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer truncate"
                       >
                         {ch.title}
@@ -435,7 +452,7 @@ export default function InterviewerPortal({
                     <span className="text-emerald-500 font-bold flex items-center gap-1">
                       <Check className="h-4 w-4" /> Rubric Evaluation Saved & Signed
                     </span>
-                  ) : "Draft auto-saving to PostgreSQL"}
+                  ) : isSupabaseConnected() ? "Draft auto-saving to PostgreSQL" : "Draft auto-saving locally"}
                 </span>
 
                 <button

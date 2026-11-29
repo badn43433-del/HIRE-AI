@@ -204,7 +204,7 @@ export default function LiveInterviewSuite({
         await navigator.mediaDevices.getDisplayMedia({ video: true });
         setIsScreenSharing(true);
       } catch (err) {
-        setIsScreenSharing(!isScreenSharing);
+        setIsScreenSharing(false);
       }
     } else {
       setIsScreenSharing(false);

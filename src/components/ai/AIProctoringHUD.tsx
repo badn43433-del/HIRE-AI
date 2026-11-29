@@ -170,7 +170,7 @@ export default function AIProctoringHUD({
           malpracticeAlerts: [newAlert, ...prev.malpracticeAlerts]
         }));
         if (onMalpracticeAlert) onMalpracticeAlert(newAlert);
-        if (onTrustScoreChange) onTrustScoreChange(Math.max(40, trustScore - 12));
+        if (onTrustScoreChange) onTrustScoreChange(Math.max(40, trustScoreRef.current - 12));
       } else {
         setTimeout(() => setActiveAlert(null), 4000);
       }

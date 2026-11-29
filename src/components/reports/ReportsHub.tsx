@@ -143,7 +143,13 @@ export default function ReportsHub({ reports, onSelectReport }: ReportsHubProps)
                     <h3 className="text-xl font-heading font-extrabold text-slate-900 dark:text-white">
                       {selectedReport.candidateName}
                     </h3>
-                    <span className="px-2.5 py-0.5 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold rounded-lg border border-emerald-200 dark:border-emerald-800">
+                    <span className={`px-2.5 py-0.5 font-mono text-[10px] font-bold rounded-lg border ${
+                      selectedReport.shortlistStatus === "SHORTLISTED"
+                        ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
+                        : selectedReport.shortlistStatus === "STANDBY"
+                        ? "bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800"
+                        : "bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800"
+                    }`}>
                       {selectedReport.shortlistStatus}
                     </span>
                   </div>

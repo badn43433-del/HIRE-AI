@@ -345,46 +345,74 @@ export default function CandidatePortal({
           </div>
         )}
 
-        {currentTab === "scorecards" && (
+        {currentTab === "scorecards" && (() => {
+          const matchingReport = reports.find(
+            (r) =>
+              r.candidateEmail?.toLowerCase() === candidateEmail?.toLowerCase() ||
+              r.candidateName?.toLowerCase() === candidateName?.toLowerCase()
+          ) || reports[0];
+          const trustScoreVal = typeof recentEvaluation?.trustScore === "number"
+            ? recentEvaluation.trustScore
+            : matchingReport
+              ? Math.max(0, 100 - matchingReport.suspicionScore)
+              : 96;
+          const codingVal = matchingReport?.technicalScore ?? 92;
+          const systemDesignVal = matchingReport?.confidenceScore ?? 88;
+          const commVal = matchingReport?.communicationScore ?? 94;
+          const alertCount = Array.isArray(recentEvaluation?.malpracticeEvents)
+            ? recentEvaluation.malpracticeEvents.length
+            : (matchingReport?.suspiciousActivities?.length ?? 0);
+          const roleLabel = recentEvaluation?.role || matchingReport?.jobTitle || activeInterview.roleTitle;
+          const evalStatus = matchingReport?.shortlistStatus || (recentEvaluation ? "SESSION COMPLETED" : "EVALUATED");
+          const summaryText = recentEvaluation
+            ? `Completed ${roleLabel} assessment (${recentEvaluation.durationMinutes ?? 0} min). Final Proctor Trust Score: ${trustScoreVal}% with ${alertCount} integrity alert(s) logged.`
+            : matchingReport?.qualitativeNotes?.overallRecommendation ||
+              "The candidate exhibited exceptional mastery in asynchronous UI architecture, properly addressing telemetry queue buffering and memory eviction under strict real-time constraints. Communication remained articulate and transparent throughout. Integrity verification scores showed zero severe malpractice incidents.";
+
+          return (
           <div className="max-w-4xl mx-auto space-y-6">
             <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 dark:border-slate-700 p-6 sm:p-8 shadow-sm space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">AI Technical Assessment Scorecard</h3>
-                  <p className="text-xs text-slate-400 font-mono">Candidate: {candidateName}</p>
+                  <p className="text-xs text-slate-400 font-mono">
+                    Candidate: {recentEvaluation?.candidateName || candidateName} • {roleLabel}
+                  </p>
                 </div>
                 <span className="px-3 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-xs font-bold font-mono rounded-xl border border-emerald-200 dark:border-emerald-800">
-                  STATUS: EVALUATED
+                  STATUS: {evalStatus}
                 </span>
               </div>
 
               {/* Metric dials */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
-                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Coding & Algo</span>
-                  <span className="text-xl font-heading font-extrabold text-indigo-600 dark:text-indigo-400">92/100</span>
+                  <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Coding &amp; Algo</span>
+                  <span className="text-xl font-heading font-extrabold text-indigo-600 dark:text-indigo-400">{codingVal}/100</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">System Design</span>
-                  <span className="text-xl font-heading font-extrabold text-sky-600 dark:text-sky-400">88/100</span>
+                  <span className="text-xl font-heading font-extrabold text-sky-600 dark:text-sky-400">{systemDesignVal}/100</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Communication</span>
-                  <span className="text-xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400">94/100</span>
+                  <span className="text-xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400">{commVal}/100</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">Proctor Trust Score</span>
-                  <span className="text-xl font-heading font-extrabold text-teal-600 dark:text-teal-400">96%</span>
+                  <span className={`text-xl font-heading font-extrabold ${
+                    trustScoreVal >= 80 ? "text-teal-600 dark:text-teal-400" : trustScoreVal >= 60 ? "text-amber-600 dark:text-amber-400" : "text-rose-600 dark:text-rose-400"
+                  }`}>{trustScoreVal}%</span>
                 </div>
               </div>
 
               {/* Qualitative AI Summary */}
               <div className="p-5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 space-y-2">
                 <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-300 font-mono uppercase flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-indigo-500" /> AI Executive Synthesis & Hiring Recommendation
+                  <Sparkles className="h-4 w-4 text-indigo-500" /> AI Executive Synthesis &amp; Hiring Recommendation
                 </h4>
                 <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
-                  The candidate exhibited exceptional mastery in asynchronous UI architecture, properly addressing telemetry queue buffering and memory eviction under strict real-time constraints. Communication remained articulate and transparent throughout. Integrity verification scores showed zero severe malpractice incidents.
+                  {summaryText}
                 </p>
               </div>
 
@@ -399,7 +427,8 @@ export default function CandidatePortal({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

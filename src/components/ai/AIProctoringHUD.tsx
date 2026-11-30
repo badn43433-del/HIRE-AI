@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { AIProctoringMetrics, SuspiciousActivity } from "../../types";
+import { detectObjectsInVideo } from "../../utils/localObjectDetector";
 
 interface AIProctoringHUDProps {
   streamActive: boolean;
@@ -323,21 +324,39 @@ export default function AIProctoringHUD({
       }
 
       onCameraStatusChange?.(true, null);
+      const localVision = await detectObjectsInVideo(video);
       const imageBase64 = canvas.toDataURL("image/jpeg", 0.6);
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
 
       try {
+        const payload =
+          localVision.ready && (localVision.phoneDetected || localVision.multiplePeopleDetected || localVision.personCount === 0)
+            ? {
+                sessionId,
+                elapsedSeconds,
+                simulatedSignals: {
+                  personCount: localVision.personCount,
+                  multiplePeopleDetected: localVision.multiplePeopleDetected,
+                  phoneDetected: localVision.phoneDetected,
+                  lookingAway: false,
+                  gazeDirection: "center" as const,
+                  confidence: localVision.phoneDetected ? localVision.phoneConfidence : 0.9,
+                  reason: localVision.phoneDetected
+                    ? `Mobile phone detected by local AI vision (${Math.round(localVision.phoneConfidence * 100)}%)`
+                    : localVision.multiplePeopleDetected
+                      ? `Multiple people detected by local AI vision (count=${localVision.personCount})`
+                      : "Candidate face/person not visible in frame",
+                },
+              }
+            : { imageBase64, sessionId, elapsedSeconds };
+
         const res = await fetch("/api/proctor/analyze-frame", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal: controller.signal,
-          body: JSON.stringify({
-            imageBase64,
-            sessionId,
-            elapsedSeconds,
-          }),
+          body: JSON.stringify(payload),
         });
         if (!res.ok || cancelled) return;
         const data = await res.json();

@@ -11,6 +11,7 @@ import {
 import { motion } from "motion/react";
 import { DeviceCheckResult } from "../../types";
 import { analyzeVideoFrameLuma, captureVideoFrameBase64 } from "../../utils/cameraFrameCheck";
+import { detectObjectsInVideo } from "../../utils/localObjectDetector";
 
 interface DeviceDiagnosticsProps {
   onAllPassed: () => void;
@@ -217,11 +218,32 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
       const frameCheck = analyzeVideoFrameLuma(videoRef.current);
       if (!frameCheck.ready || frameCheck.isBlackFrame) return;
 
-      const imageBase64 = captureVideoFrameBase64(videoRef.current, 480, 270);
-      if (!imageBase64) return;
-
       visionInFlight = true;
       try {
+        const localVision = await detectObjectsInVideo(videoRef.current);
+        if (localVision.ready && localVision.phoneDetected) {
+          const msg = `Mobile phone or unauthorized device detected in frame (${Math.round(localVision.phoneConfidence * 100)}% confidence)`;
+          proctorIssueRef.current = msg;
+          setProctorIssue(msg);
+          setDiagnostics(prev => ({
+            ...prev,
+            camera: { passed: false, label: msg, streamActive: false }
+          }));
+          return;
+        }
+        if (localVision.ready && localVision.multiplePeopleDetected) {
+          const msg = `Multiple people detected in camera frame (${localVision.personCount})`;
+          proctorIssueRef.current = msg;
+          setProctorIssue(msg);
+          setDiagnostics(prev => ({
+            ...prev,
+            camera: { passed: false, label: msg, streamActive: false }
+          }));
+          return;
+        }
+
+        const imageBase64 = captureVideoFrameBase64(videoRef.current, 480, 270);
+        if (!imageBase64) return;
         const res = await fetch("/api/proctor/analyze-frame", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -259,7 +281,7 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
       } finally {
         visionInFlight = false;
       }
-    }, 3000);
+    }, 2500);
 
     return () => {
       clearInterval(frameCheckInterval);

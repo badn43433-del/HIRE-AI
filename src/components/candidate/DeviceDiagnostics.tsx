@@ -25,6 +25,7 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
   const [cameraCovered, setCameraCovered] = useState(false);
   const [proctorIssue, setProctorIssue] = useState<string | null>(null);
   const proctorIssueRef = useRef<string | null>(null);
+  const [visionStatus, setVisionStatus] = useState<string>("AI Vision: Loading...");
   const [micVolume, setMicVolume] = useState(0);
   const [speedProgress, setSpeedProgress] = useState(0);
   const [speedMetrics, setSpeedMetrics] = useState({
@@ -221,6 +222,15 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
       visionInFlight = true;
       try {
         const localVision = await detectObjectsInVideo(videoRef.current);
+        if (localVision.error) {
+          setVisionStatus(`AI Vision: ${localVision.error}`);
+        } else if (localVision.ready) {
+          setVisionStatus(
+            localVision.labels.length > 0
+              ? `AI Vision: ${localVision.labels.slice(0, 2).join(", ")}`
+              : "AI Vision: Active"
+          );
+        }
         if (localVision.ready && localVision.phoneDetected) {
           const devName = localVision.unwantedDeviceLabel || "mobile phone / electronic device";
           const msg = `Unauthorized device detected (${devName}, ${Math.round(localVision.phoneConfidence * 100)}% confidence)`;
@@ -379,6 +389,9 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
             }`}>
               <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${cameraCovered || proctorIssue ? "bg-rose-400" : "bg-emerald-400"}`} />
               {cameraCovered ? "BLACK FRAME • SHUTTER CLOSED" : proctorIssue ? "PROCTOR ALERT • DEVICE BLOCKED" : "LIVE 30 FPS • 1280x720"}
+            </div>
+            <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-300 border border-slate-700 max-w-[55%] truncate">
+              {visionStatus}
             </div>
             <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-300 border border-slate-700">
               Facial Detection:{" "}

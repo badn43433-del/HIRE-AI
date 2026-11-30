@@ -12,9 +12,11 @@ export interface LocalVisionResult {
   personCount: number;
   multiplePeopleDetected: boolean;
   labels: string[];
+  error?: string;
 }
 
 let modelPromise: Promise<any> | null = null;
+let detectCanvas: HTMLCanvasElement | null = null;
 
 async function getCocoSsdModel() {
   if (!modelPromise) {
@@ -22,7 +24,6 @@ async function getCocoSsdModel() {
       const tf = await import("@tensorflow/tfjs");
       await tf.ready();
       const cocoSsd = await import("@tensorflow-models/coco-ssd");
-      // mobilenet_v2 is significantly more accurate than lite_mobilenet_v2 for angled/partial devices
       return cocoSsd.load({ base: "mobilenet_v2" });
     })();
   }
@@ -30,12 +31,12 @@ async function getCocoSsdModel() {
 }
 
 const PROHIBITED_DEVICES: Record<string, number> = {
-  "cell phone": 0.20,
-  "remote": 0.25,
-  "laptop": 0.28,
-  "book": 0.30,
-  "tv": 0.35,
-  "keyboard": 0.35,
+  "cell phone": 0.15,
+  "remote": 0.20,
+  "laptop": 0.22,
+  "book": 0.25,
+  "tv": 0.30,
+  "keyboard": 0.30,
 };
 
 export async function detectObjectsInVideo(video: HTMLVideoElement | null): Promise<LocalVisionResult> {
@@ -52,9 +53,19 @@ export async function detectObjectsInVideo(video: HTMLVideoElement | null): Prom
   }
 
   try {
+    if (!detectCanvas) {
+      detectCanvas = document.createElement("canvas");
+    }
+    detectCanvas.width = 640;
+    detectCanvas.height = 360;
+    const ctx = detectCanvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("2D canvas context unavailable");
+    }
+    ctx.drawImage(video, 0, 0, detectCanvas.width, detectCanvas.height);
+
     const model = await getCocoSsdModel();
-    // Request more candidate boxes and lower minScore so partial/angled devices are caught
-    const predictions: Array<{ class: string; score: number }> = await model.detect(video, 20, 0.18);
+    const predictions: Array<{ class: string; score: number }> = await model.detect(detectCanvas, 25, 0.15);
 
     let phoneDetected = false;
     let unwantedDeviceLabel: string | null = null;
@@ -71,7 +82,7 @@ export async function detectObjectsInVideo(video: HTMLVideoElement | null): Prom
           unwantedDeviceLabel = pred.class;
         }
         labels.push(`${pred.class} (${Math.round(pred.score * 100)}%)`);
-      } else if (pred.score >= 0.45 && pred.class === "person") {
+      } else if (pred.score >= 0.40 && pred.class === "person") {
         personCount += 1;
         labels.push(`${pred.class} (${Math.round(pred.score * 100)}%)`);
       }
@@ -86,7 +97,8 @@ export async function detectObjectsInVideo(video: HTMLVideoElement | null): Prom
       multiplePeopleDetected: personCount > 1,
       labels,
     };
-  } catch {
+  } catch (err: any) {
+    modelPromise = null;
     return {
       ready: false,
       phoneDetected: false,
@@ -95,6 +107,7 @@ export async function detectObjectsInVideo(video: HTMLVideoElement | null): Prom
       personCount: 1,
       multiplePeopleDetected: false,
       labels: [],
+      error: err?.message || "Local AI vision failed to load",
     };
   }
 }

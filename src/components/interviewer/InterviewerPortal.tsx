@@ -101,6 +101,12 @@ export default function InterviewerPortal({
       skills: ["React", "TypeScript", "System Design"],
     };
     setInterviews(prev => [created, ...prev]);
+    try {
+      const existing = JSON.parse(localStorage.getItem("hireshield_scheduled_rounds") || "[]");
+      localStorage.setItem("hireshield_scheduled_rounds", JSON.stringify([created, ...(Array.isArray(existing) ? existing : [])]));
+    } catch {
+      // ignore storage errors
+    }
     setScheduleSuccess(true);
     setTimeout(() => {
       setShowScheduleModal(false);

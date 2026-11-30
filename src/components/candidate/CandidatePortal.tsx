@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { 
   Calendar, Video, Award, User, ShieldCheck, 
   Clock, ArrowRight, Upload, FileText, CheckCircle2,
-  Sparkles, ExternalLink, Download, AlertCircle, RefreshCw
+  Sparkles, ExternalLink, Download, AlertCircle, RefreshCw, Plus, X
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import DeviceDiagnostics from "./DeviceDiagnostics";
@@ -34,8 +34,36 @@ export default function CandidatePortal({
   // Navigation tabs: "interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards"
   const [currentTab, setCurrentTab] = useState<"interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards">("interviews");
 
+  // Scheduled rounds (persisted in localStorage + mock defaults)
+  const [scheduledInterviews, setScheduledInterviews] = useState<ScheduledInterview[]>(() => {
+    try {
+      const saved = localStorage.getItem("hireshield_scheduled_rounds");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return [...parsed, ...MOCK_SCHEDULED_INTERVIEWS.filter((m) => !parsed.some((p: ScheduledInterview) => p.id === m.id))];
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return MOCK_SCHEDULED_INTERVIEWS;
+  });
+
+  // Create Technical Round modal state
+  const todayStr = new Date().toISOString().split("T")[0];
+  const [showCreateRoundModal, setShowCreateRoundModal] = useState(false);
+  const [roundRoleTitle, setRoundRoleTitle] = useState("");
+  const [roundDepartment, setRoundDepartment] = useState("Engineering");
+  const [roundInterviewerName, setRoundInterviewerName] = useState("Marcus Vance");
+  const [roundDate, setRoundDate] = useState(todayStr);
+  const [roundTime, setRoundTime] = useState("15:00");
+  const [roundDuration, setRoundDuration] = useState(45);
+  const [roundSkills, setRoundSkills] = useState("React, TypeScript, System Design");
+  const [roundError, setRoundError] = useState<string | null>(null);
+
   // Selected active interview
-  const [activeInterview, setActiveInterview] = useState<ScheduledInterview>(MOCK_SCHEDULED_INTERVIEWS[0]);
+  const [activeInterview, setActiveInterview] = useState<ScheduledInterview>(scheduledInterviews[0] || MOCK_SCHEDULED_INTERVIEWS[0]);
 
   // Profile fields & resume upload state
   const [bio, setBio] = useState("Senior Frontend Engineer specializing in high-concurrency React architectures, WebRTC, and distributed system security.");
@@ -47,6 +75,52 @@ export default function CandidatePortal({
 
   // Completed session report
   const [recentEvaluation, setRecentEvaluation] = useState<any>(null);
+
+  const handleCreateRound = (e: React.FormEvent) => {
+    e.preventDefault();
+    setRoundError(null);
+    if (!roundRoleTitle.trim()) {
+      setRoundError("Role / Technical Round title is required.");
+      return;
+    }
+    if (roundDate < todayStr) {
+      setRoundError("Please select today or a future date.");
+      return;
+    }
+    const created: ScheduledInterview = {
+      id: `round-${Date.now().toString(36)}`,
+      candidateId: `cand-${Date.now().toString(36)}`,
+      candidateName,
+      candidateEmail,
+      interviewerId: "int-custom",
+      interviewerName: roundInterviewerName.trim() || "Technical Lead",
+      interviewerEmail: "panel@hireshield.ai",
+      positionId: "pos-custom",
+      roleTitle: roundRoleTitle.trim(),
+      department: roundDepartment.trim() || "Engineering",
+      scheduledDate: roundDate,
+      scheduledTime: roundTime,
+      durationMinutes: Number(roundDuration) || 45,
+      status: "scheduled",
+      meetingLink: `https://hireshield.ai/room/${Date.now().toString(36)}`,
+      skills: roundSkills
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
+    setScheduledInterviews((prev) => {
+      const updated = [created, ...prev];
+      try {
+        const customOnly = updated.filter((item) => !MOCK_SCHEDULED_INTERVIEWS.some((m) => m.id === item.id));
+        localStorage.setItem("hireshield_scheduled_rounds", JSON.stringify(customOnly));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+    setRoundRoleTitle("");
+    setShowCreateRoundModal(false);
+  };
 
   const handleStartInterviewFlow = (interview: ScheduledInterview) => {
     setActiveInterview(interview);
@@ -149,13 +223,13 @@ export default function CandidatePortal({
         {currentTab === "interviews" && (() => {
           const q = searchQuery.trim().toLowerCase();
           const filteredInterviews = q
-            ? MOCK_SCHEDULED_INTERVIEWS.filter(
+            ? scheduledInterviews.filter(
                 (i) =>
                   i.roleTitle.toLowerCase().includes(q) ||
                   i.department.toLowerCase().includes(q) ||
                   i.interviewerName.toLowerCase().includes(q)
               )
-            : MOCK_SCHEDULED_INTERVIEWS;
+            : scheduledInterviews;
 
           return (
           <div className="space-y-6">
@@ -176,13 +250,24 @@ export default function CandidatePortal({
 
             {/* Upcoming Interviews Responsive YouTube-Style Grid */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-[#FFFFFF] uppercase font-mono tracking-wider flex items-center gap-2">
                   <Clock className="h-4 w-4 text-[#AAAAAA]" /> Scheduled Live Technical Rounds
                 </h3>
-                <span className="text-xs text-[#AAAAAA] font-mono">
-                  {filteredInterviews.length} Rounds Active
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-[#AAAAAA] font-mono">
+                    {filteredInterviews.length} Rounds Active
+                  </span>
+                  <button
+                    id="create-technical-round-btn"
+                    type="button"
+                    onClick={() => setShowCreateRoundModal(true)}
+                    className="px-4 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#0F0F0F] font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Technical Round</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -465,6 +550,127 @@ export default function CandidatePortal({
           );
         })()}
       </div>
+      {/* Create Scheduled Live Technical Round Modal */}
+      {showCreateRoundModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#272727] border border-[#303030] rounded-2xl p-6 shadow-2xl space-y-4 text-[#FFFFFF]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#303030]">
+              <h3 className="text-base font-bold">Schedule Live Technical Round</h3>
+              <button
+                type="button"
+                onClick={() => setShowCreateRoundModal(false)}
+                className="p-1.5 rounded-full hover:bg-[#3F3F3F] text-[#AAAAAA] hover:text-[#FFFFFF] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateRound} className="space-y-3">
+              {roundError && (
+                <div className="p-2.5 rounded-xl bg-rose-950/60 border border-rose-700 text-xs text-rose-300">
+                  {roundError}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#AAAAAA]">Role / Round Title</label>
+                <input
+                  type="text"
+                  value={roundRoleTitle}
+                  onChange={(e) => setRoundRoleTitle(e.target.value)}
+                  placeholder="e.g. Senior Full-Stack Architecture Round"
+                  className="w-full px-3 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#AAAAAA]">Department</label>
+                  <input
+                    type="text"
+                    value={roundDepartment}
+                    onChange={(e) => setRoundDepartment(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#AAAAAA]">Evaluator Name</label>
+                  <input
+                    type="text"
+                    value={roundInterviewerName}
+                    onChange={(e) => setRoundInterviewerName(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#AAAAAA]">Date</label>
+                  <input
+                    type="date"
+                    min={todayStr}
+                    value={roundDate}
+                    onChange={(e) => setRoundDate(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#AAAAAA]">Time</label>
+                  <input
+                    type="time"
+                    value={roundTime}
+                    onChange={(e) => setRoundTime(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#AAAAAA]">Mins</label>
+                  <input
+                    type="number"
+                    min={15}
+                    max={120}
+                    step={15}
+                    value={roundDuration}
+                    onChange={(e) => setRoundDuration(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#AAAAAA]">Focus Skills (comma-separated)</label>
+                <input
+                  type="text"
+                  value={roundSkills}
+                  onChange={(e) => setRoundSkills(e.target.value)}
+                  placeholder="React, TypeScript, System Design"
+                  className="w-full px-3 py-2 bg-[#0F0F0F] border border-[#303030] rounded-xl text-xs text-[#FFFFFF] focus:outline-none focus:border-[#3EA6FF]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateRoundModal(false)}
+                  className="px-4 py-2 rounded-full bg-[#0F0F0F] hover:bg-[#3F3F3F] border border-[#303030] text-xs font-semibold text-[#AAAAAA] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-full bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#0F0F0F] text-xs font-bold cursor-pointer"
+                >
+                  Create Round
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

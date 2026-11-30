@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -69,4 +70,41 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(99, 102, 241, 0.4);
+}
+
+/* Light-mode overrides when ThemeToggle switches off .dark */
+html:not(.dark) body {
+  background-color: #f9f9f9;
+  color: #0f0f0f;
+}
+html:not(.dark) .bg-\[\#0F0F0F\],
+html:not(.dark) .bg-\[\#0F0F0F\]\/95,
+html:not(.dark) .bg-\[\#121212\] {
+  background-color: #ffffff !important;
+  color: #0f0f0f !important;
+}
+html:not(.dark) .bg-\[\#272727\] {
+  background-color: #f2f2f2 !important;
+  color: #0f0f0f !important;
+}
+html:not(.dark) .bg-\[\#FFFFFF\].text-\[\#0F0F0F\] {
+  background-color: #0f0f0f !important;
+  color: #ffffff !important;
+}
+html:not(.dark) .hover\:bg-\[\#272727\]:hover,
+html:not(.dark) .hover\:bg-\[\#303030\]:hover,
+html:not(.dark) .hover\:bg-\[\#3F3F3F\]:hover {
+  background-color: #e5e5e5 !important;
+}
+html:not(.dark) .text-\[\#FFFFFF\] {
+  color: #0f0f0f !important;
+}
+html:not(.dark) .bg-\[\#FFFFFF\].text-\[\#0F0F0F\] {
+  color: #ffffff !important;
+}
+html:not(.dark) .text-\[\#AAAAAA\] {
+  color: #606060 !important;
+}
+html:not(.dark) .border-\[\#303030\] {
+  border-color: #e5e5e5 !important;
 }

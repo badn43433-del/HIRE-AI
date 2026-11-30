@@ -8,8 +8,9 @@ import { Moon, Sun } from "lucide-react";
 
 export default function ThemeToggle() {
   const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem("hireshield_theme") === "dark" || 
-      (!localStorage.getItem("hireshield_theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const saved = localStorage.getItem("hireshield_theme");
+    if (saved === "light") return false;
+    return true;
   });
 
   useEffect(() => {

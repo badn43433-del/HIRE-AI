@@ -4,10 +4,10 @@
  */
 
 import React, { useState } from "react";
-import { 
-  Calendar, Users, Video, Award, FileText, Plus, 
-  Send, Sparkles, CheckCircle2, XCircle, ArrowRight, 
-  Download, Eye, Star, Filter, Search, BarChart3, 
+import {
+  Calendar, Users, Video, Award, FileText, Plus,
+  Send, Sparkles, CheckCircle2, XCircle, ArrowRight,
+  Download, Eye, Star, Filter, Search, BarChart3,
   Layers, MessageSquare, ShieldCheck, Clock, Check
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -120,11 +120,10 @@ export default function InterviewerPortal({
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setActiveTab("pipeline")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === "pipeline"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "pipeline"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              }`}
           >
             <Calendar className="h-4 w-4" />
             <span>Interview Pipeline</span>
@@ -132,11 +131,10 @@ export default function InterviewerPortal({
 
           <button
             onClick={() => setActiveTab("evaluator")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === "evaluator"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "evaluator"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              }`}
           >
             <Video className="h-4 w-4" />
             <span>Live Co-Pilot & Rubric</span>
@@ -144,11 +142,10 @@ export default function InterviewerPortal({
 
           <button
             onClick={() => setActiveTab("comparison")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === "comparison"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "comparison"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              }`}
           >
             <BarChart3 className="h-4 w-4" />
             <span>Candidate Comparison</span>
@@ -156,11 +153,10 @@ export default function InterviewerPortal({
 
           <button
             onClick={() => setActiveTab("reports")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-              activeTab === "reports"
-                ? "bg-indigo-600 text-white shadow-xs"
-                : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "reports"
+              ? "bg-indigo-600 text-white shadow-xs"
+              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              }`}
           >
             <Award className="h-4 w-4" />
             <span>Hiring Verdicts</span>
@@ -315,11 +311,11 @@ export default function InterviewerPortal({
 
                 <div className="space-y-2.5">
                   {aiSuggestions.map((prompt, i) => (
-                    <div 
+                    <div
                       key={i}
                       className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1.5 hover:border-indigo-300 transition-all cursor-pointer"
                       onClick={() => {
-                        navigator.clipboard?.writeText(prompt).catch(() => {});
+                        navigator.clipboard?.writeText(prompt).catch(() => { });
                         setCopiedPromptIdx(i);
                         setTimeout(() => setCopiedPromptIdx((prev) => (prev === i ? null : prev)), 2000);
                       }}
@@ -433,11 +429,10 @@ export default function InterviewerPortal({
                       key={verdict.val}
                       type="button"
                       onClick={() => setRubric({ ...rubric, hiringVerdict: verdict.val as any })}
-                      className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${
-                        rubric.hiringVerdict === verdict.val
-                          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
-                          : "bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300"
-                      }`}
+                      className={`p-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${rubric.hiringVerdict === verdict.val
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                        : "bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300"
+                        }`}
                     >
                       {verdict.label}
                     </button>
@@ -585,11 +580,10 @@ export default function InterviewerPortal({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${
-                    rep.shortlistStatus === "SHORTLISTED"
-                      ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                  }`}>
+                  <span className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${rep.shortlistStatus === "SHORTLISTED"
+                    ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    }`}>
                     {rep.shortlistStatus}
                   </span>
                   <button

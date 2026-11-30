@@ -186,6 +186,22 @@ export async function signInWithGoogle(): Promise<{ error: string | null }> {
   if (!supabaseClient) {
     return { error: "Google OAuth requires Supabase configuration (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY)." };
   }
+  try {
+    const settingsRes = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    if (settingsRes.ok) {
+      const settings = await settingsRes.json();
+      if (!settings?.external?.google) {
+        return {
+          error:
+            "Google Sign-In is not enabled in your Supabase project yet. Enable Google under Authentication → Providers in the Supabase Dashboard (with Client ID & Secret), or sign in with email & password.",
+        };
+      }
+    }
+  } catch {
+    // If settings pre-check fails due to network, fall through to OAuth
+  }
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "google",
     options: {

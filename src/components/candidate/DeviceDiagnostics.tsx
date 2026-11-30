@@ -222,7 +222,8 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
       try {
         const localVision = await detectObjectsInVideo(videoRef.current);
         if (localVision.ready && localVision.phoneDetected) {
-          const msg = `Mobile phone or unauthorized device detected in frame (${Math.round(localVision.phoneConfidence * 100)}% confidence)`;
+          const devName = localVision.unwantedDeviceLabel || "mobile phone / electronic device";
+          const msg = `Unauthorized device detected (${devName}, ${Math.round(localVision.phoneConfidence * 100)}% confidence)`;
           proctorIssueRef.current = msg;
           setProctorIssue(msg);
           setDiagnostics(prev => ({

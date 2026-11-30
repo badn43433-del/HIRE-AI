@@ -8,7 +8,7 @@ import {
   Calendar, Users, Video, Award, FileText, Plus,
   Send, Sparkles, CheckCircle2, XCircle, ArrowRight,
   Download, Eye, Star, Filter, Search, BarChart3,
-  Layers, MessageSquare, ShieldCheck, Clock, Check
+  Layers, MessageSquare, ShieldCheck, Clock, Check, Trash2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { ScheduledInterview, InterviewRubricEvaluation, AIEvaluationReport } from "../../types";
@@ -114,6 +114,21 @@ export default function InterviewerPortal({
       setNewCandidateName("");
       setNewCandidateEmail("");
     }, 1000);
+  };
+
+  const handleDeleteInterview = (interviewId: string) => {
+    setInterviews((prev) => prev.filter((item) => item.id !== interviewId));
+    try {
+      const saved = JSON.parse(localStorage.getItem("hireshield_scheduled_rounds") || "[]");
+      if (Array.isArray(saved)) {
+        localStorage.setItem(
+          "hireshield_scheduled_rounds",
+          JSON.stringify(saved.filter((item: ScheduledInterview) => item.id !== interviewId))
+        );
+      }
+    } catch {
+      // ignore storage errors
+    }
   };
 
   const handleSaveRubric = () => {
@@ -301,6 +316,15 @@ export default function InterviewerPortal({
                     >
                       <Video className="h-3 w-3" />
                       <span>Start / Proctor</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteInterview(interview.id)}
+                      className="p-1.5 rounded-full bg-[#272727] hover:bg-rose-950/70 border border-[#303030] hover:border-rose-600 text-[#AAAAAA] hover:text-rose-400 transition-all cursor-pointer shrink-0"
+                      title="Delete Interview Round"
+                      aria-label={`Delete ${interview.roleTitle}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>

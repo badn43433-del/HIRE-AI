@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import { 
   Calendar, Video, Award, User, ShieldCheck, 
   Clock, ArrowRight, Upload, FileText, CheckCircle2,
-  Sparkles, ExternalLink, Download, AlertCircle, RefreshCw, Plus, X
+  Sparkles, ExternalLink, Download, AlertCircle, RefreshCw, Plus, X, Trash2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import DeviceDiagnostics from "./DeviceDiagnostics";
@@ -37,13 +37,13 @@ export default function CandidatePortal({
   // Scheduled rounds (persisted in localStorage + mock defaults)
   const [scheduledInterviews, setScheduledInterviews] = useState<ScheduledInterview[]>(() => {
     try {
+      const deletedIds: string[] = JSON.parse(localStorage.getItem("hireshield_deleted_rounds") || "[]");
       const saved = localStorage.getItem("hireshield_scheduled_rounds");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          return [...parsed, ...MOCK_SCHEDULED_INTERVIEWS.filter((m) => !parsed.some((p: ScheduledInterview) => p.id === m.id))];
-        }
-      }
+      const customRounds: ScheduledInterview[] = saved ? JSON.parse(saved) : [];
+      const baseMocks = MOCK_SCHEDULED_INTERVIEWS.filter(
+        (m) => !deletedIds.includes(m.id) && !customRounds.some((p) => p.id === m.id)
+      );
+      return [...(Array.isArray(customRounds) ? customRounds : []), ...baseMocks];
     } catch {
       // ignore storage errors
     }
@@ -120,6 +120,28 @@ export default function CandidatePortal({
     });
     setRoundRoleTitle("");
     setShowCreateRoundModal(false);
+  };
+
+  const handleDeleteRound = (roundId: string) => {
+    setScheduledInterviews((prev) => {
+      const updated = prev.filter((item) => item.id !== roundId);
+      try {
+        const customOnly = updated.filter((item) => !MOCK_SCHEDULED_INTERVIEWS.some((m) => m.id === item.id));
+        localStorage.setItem("hireshield_scheduled_rounds", JSON.stringify(customOnly));
+        if (MOCK_SCHEDULED_INTERVIEWS.some((m) => m.id === roundId)) {
+          const deletedIds: string[] = JSON.parse(localStorage.getItem("hireshield_deleted_rounds") || "[]");
+          if (!deletedIds.includes(roundId)) {
+            localStorage.setItem("hireshield_deleted_rounds", JSON.stringify([...deletedIds, roundId]));
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+      if (activeInterview?.id === roundId && updated.length > 0) {
+        setActiveInterview(updated[0]);
+      }
+      return updated;
+    });
   };
 
   const handleStartInterviewFlow = (interview: ScheduledInterview) => {
@@ -330,18 +352,41 @@ export default function CandidatePortal({
                       </div>
                     </div>
 
-                    <div className="pt-3 px-1">
+                    <div className="pt-3 px-1 flex items-center gap-2">
                       <button
                         onClick={() => handleStartInterviewFlow(interview)}
-                        className="w-full py-2 bg-[#272727] group-hover:bg-[#FFFFFF] text-[#FFFFFF] group-hover:text-[#0F0F0F] font-semibold text-xs rounded-full border border-[#303030] transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                        className="flex-1 py-2 bg-[#272727] group-hover:bg-[#FFFFFF] text-[#FFFFFF] group-hover:text-[#0F0F0F] font-semibold text-xs rounded-full border border-[#303030] transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Video className="h-3.5 w-3.5" />
                         <span>Pre-Flight &amp; Join</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRound(interview.id)}
+                        className="p-2 rounded-full bg-[#272727] hover:bg-rose-950/70 border border-[#303030] hover:border-rose-600 text-[#AAAAAA] hover:text-rose-400 transition-all cursor-pointer shrink-0"
+                        title="Delete Technical Round"
+                        aria-label={`Delete ${interview.roleTitle}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
+              {filteredInterviews.length === 0 && (
+                <div className="bg-[#272727] border border-[#303030] rounded-2xl p-8 text-center space-y-3">
+                  <p className="text-sm font-semibold text-[#FFFFFF]">No Scheduled Live Technical Rounds</p>
+                  <p className="text-xs text-[#AAAAAA]">Create a new technical round to begin your pre-flight diagnostics and assessment.</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateRoundModal(true)}
+                    className="px-4 py-2 rounded-full bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#0F0F0F] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Create Technical Round</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           );

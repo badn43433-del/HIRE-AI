@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
-import { ShieldCheck, FileText, LogOut, ShieldAlert, RefreshCw, Menu, Search, Bell, LayoutDashboard, Lock } from "lucide-react";
+import { ShieldCheck, FileText, LogOut, ShieldAlert, RefreshCw, Menu, Search, Bell, LayoutDashboard, Lock, Calendar, User, Award, Video, BarChart3 } from "lucide-react";
 
 import AuthPortal from "./components/auth/AuthPortal";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -39,6 +39,8 @@ export default function App() {
   const [extensionLock, setExtensionLock] = useState<ExtensionDetectionResult>(() => detectBrowserExtensions());
   const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [candidateTab, setCandidateTab] = useState<"interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards">("interviews");
+  const [interviewerTab, setInterviewerTab] = useState<"pipeline" | "evaluator" | "comparison" | "reports">("pipeline");
 
   useEffect(() => {
     const check = () => setExtensionLock(detectBrowserExtensions());
@@ -281,6 +283,79 @@ export default function App() {
               </span>
             </button>
 
+            {/* Sub-options directly under Dashboard */}
+            <div className={sidebarExpanded ? "pl-3 space-y-0.5 border-l border-[#303030] ml-4" : "space-y-0.5"}>
+              {userRole === "candidate" ? (
+                [
+                  { id: "interviews" as const, label: "Upcoming Interviews", short: "Interviews", icon: Calendar },
+                  { id: "diagnostics" as const, label: "Device & Speed Test", short: "Device Test", icon: ShieldCheck },
+                  { id: "profile" as const, label: "Resume & Profile", short: "Profile", icon: User },
+                  { id: "scorecards" as const, label: "My AI Scorecards", short: "Scorecards", icon: Award },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = !isReportsPage && candidateTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setCandidateTab(item.id);
+                        navigate("/candidate");
+                      }}
+                      className={`w-full flex ${
+                        sidebarExpanded
+                          ? "flex-row items-center gap-3 px-3 py-2"
+                          : "flex-col items-center justify-center gap-1 py-2 px-1"
+                      } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#FFFFFF] text-[#0F0F0F] font-semibold"
+                          : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className={sidebarExpanded ? "text-xs truncate" : "text-[9px] truncate"}>
+                        {sidebarExpanded ? item.label : item.short}
+                      </span>
+                    </button>
+                  );
+                })
+              ) : (
+                [
+                  { id: "pipeline" as const, label: "Interview Pipeline", short: "Pipeline", icon: Calendar },
+                  { id: "evaluator" as const, label: "Live Co-Pilot & Rubric", short: "Co-Pilot", icon: Video },
+                  { id: "comparison" as const, label: "Candidate Comparison", short: "Compare", icon: BarChart3 },
+                  { id: "reports" as const, label: "Hiring Verdicts", short: "Verdicts", icon: Award },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = !isReportsPage && interviewerTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setInterviewerTab(item.id);
+                        navigate("/interviewer");
+                      }}
+                      className={`w-full flex ${
+                        sidebarExpanded
+                          ? "flex-row items-center gap-3 px-3 py-2"
+                          : "flex-col items-center justify-center gap-1 py-2 px-1"
+                      } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#FFFFFF] text-[#0F0F0F] font-semibold"
+                          : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className={sidebarExpanded ? "text-xs truncate" : "text-[9px] truncate"}>
+                        {sidebarExpanded ? item.label : item.short}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => navigate("/reports")}
@@ -351,6 +426,8 @@ export default function App() {
                       reports={reports}
                       onRefreshReports={loadReports}
                       searchQuery={searchQuery}
+                      activeTab={candidateTab}
+                      onTabChange={setCandidateTab}
                     />
                   </ProtectedRoute>
                 }
@@ -365,6 +442,8 @@ export default function App() {
                       reports={reports}
                       onStartLiveInterview={() => navigate("/reports")}
                       searchQuery={searchQuery}
+                      activeTab={interviewerTab}
+                      onTabChange={setInterviewerTab}
                     />
                   </ProtectedRoute>
                 }

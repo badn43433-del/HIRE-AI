@@ -16,12 +16,16 @@ import LiveInterviewSuite from "./LiveInterviewSuite";
 import { ScheduledInterview, AIEvaluationReport } from "../../types";
 import { MOCK_SCHEDULED_INTERVIEWS } from "../../mockData";
 
+type CandidateTab = "interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards";
+
 interface CandidatePortalProps {
   candidateName: string;
   candidateEmail: string;
   reports: AIEvaluationReport[];
   onRefreshReports?: () => void;
   searchQuery?: string;
+  activeTab?: CandidateTab;
+  onTabChange?: (tab: CandidateTab) => void;
 }
 
 export default function CandidatePortal({
@@ -29,10 +33,17 @@ export default function CandidatePortal({
   candidateEmail,
   reports,
   onRefreshReports,
-  searchQuery = ""
+  searchQuery = "",
+  activeTab,
+  onTabChange
 }: CandidatePortalProps) {
   // Navigation tabs: "interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards"
-  const [currentTab, setCurrentTab] = useState<"interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards">("interviews");
+  const [internalTab, setInternalTab] = useState<CandidateTab>("interviews");
+  const currentTab = activeTab ?? internalTab;
+  const setCurrentTab = (tab: CandidateTab) => {
+    setInternalTab(tab);
+    if (onTabChange) onTabChange(tab);
+  };
 
   // Scheduled rounds (synced from Interviewer-created rounds in localStorage + mock defaults)
   const [scheduledInterviews] = useState<ScheduledInterview[]>(() => {
@@ -109,8 +120,8 @@ export default function CandidatePortal({
 
   return (
     <div className="space-y-6">
-      {/* Horizontal Category Chips */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-2 border-b border-[#303030] no-scrollbar">
+      {/* Horizontal Category Chips (mobile only; desktop uses sidebar under Dashboard) */}
+      <div className="flex sm:hidden items-center gap-2.5 overflow-x-auto pb-2 border-b border-[#303030] no-scrollbar">
         <button
           onClick={() => setCurrentTab("interviews")}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${

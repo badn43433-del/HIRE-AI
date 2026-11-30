@@ -15,12 +15,16 @@ import { ScheduledInterview, InterviewRubricEvaluation, AIEvaluationReport } fro
 import { MOCK_SCHEDULED_INTERVIEWS, MOCK_CODING_CHALLENGES } from "../../mockData";
 import { isSupabaseConnected } from "../../supabaseClient";
 
+type InterviewerTab = "pipeline" | "evaluator" | "comparison" | "reports";
+
 interface InterviewerPortalProps {
   interviewerName: string;
   interviewerEmail: string;
   reports: AIEvaluationReport[];
   onStartLiveInterview: (interview: ScheduledInterview) => void;
   searchQuery?: string;
+  activeTab?: InterviewerTab;
+  onTabChange?: (tab: InterviewerTab) => void;
 }
 
 export default function InterviewerPortal({
@@ -28,10 +32,17 @@ export default function InterviewerPortal({
   interviewerEmail,
   reports,
   onStartLiveInterview,
-  searchQuery = ""
+  searchQuery = "",
+  activeTab: activeTabProp,
+  onTabChange
 }: InterviewerPortalProps) {
   // Tabs: "pipeline" | "evaluator" | "comparison" | "reports"
-  const [activeTab, setActiveTab] = useState<"pipeline" | "evaluator" | "comparison" | "reports">("pipeline");
+  const [internalTab, setInternalTab] = useState<InterviewerTab>("pipeline");
+  const activeTab = activeTabProp ?? internalTab;
+  const setActiveTab = (tab: InterviewerTab) => {
+    setInternalTab(tab);
+    if (onTabChange) onTabChange(tab);
+  };
 
   // Schedule / Invite Candidate Modal
   const todayStr = new Date().toISOString().split("T")[0];
@@ -157,9 +168,9 @@ export default function InterviewerPortal({
 
   return (
     <div className="space-y-6">
-      {/* Horizontal Category Chips + Schedule CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#303030]">
-        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar">
+      {/* Horizontal Category Chips (mobile) + Schedule CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 pb-3 border-b border-[#303030]">
+        <div className="flex sm:hidden items-center gap-2.5 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab("pipeline")}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === "pipeline"

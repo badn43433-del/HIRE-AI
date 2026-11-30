@@ -582,11 +582,26 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
           ) : (
             <>
               <div className="flex items-center justify-center sm:justify-start gap-2 text-rose-400 text-xs font-bold font-mono">
-                <AlertTriangle className="h-4 w-4" /> CAMERA / DEVICE CHECK REQUIRED
+                <AlertTriangle className="h-4 w-4" />{" "}
+                {!diagnostics.camera.passed
+                  ? "CAMERA CHECK REQUIRED"
+                  : !diagnostics.microphone.passed
+                    ? "MICROPHONE CHECK REQUIRED"
+                    : "NETWORK CHECK IN PROGRESS"}
               </div>
-              <h3 className="text-base font-bold">{diagnostics.camera.label}</h3>
+              <h3 className="text-base font-bold">
+                {!diagnostics.camera.passed
+                  ? diagnostics.camera.label
+                  : !diagnostics.microphone.passed
+                    ? diagnostics.microphone.label
+                    : "Verifying network latency & throughput..."}
+              </h3>
               <p className="text-xs text-slate-300">
-                Open your physical camera shutter, uncover the lens, and ensure your microphone is active before continuing.
+                {!diagnostics.camera.passed
+                  ? "Open your physical camera shutter, uncover the lens, and remove any unauthorized devices from view."
+                  : !diagnostics.microphone.passed
+                    ? "Unmute your default microphone or grant microphone permission in your browser, then click Re-Run Diagnostics."
+                    : "Please wait a moment while network diagnostics complete."}
               </p>
             </>
           )}

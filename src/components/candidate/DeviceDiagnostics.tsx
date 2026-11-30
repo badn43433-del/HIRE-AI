@@ -11,7 +11,7 @@ import {
 import { motion } from "motion/react";
 import { DeviceCheckResult } from "../../types";
 import { analyzeVideoFrameLuma, captureVideoFrameBase64 } from "../../utils/cameraFrameCheck";
-import { detectObjectsInVideo } from "../../utils/localObjectDetector";
+import { detectObjectsInVideo, preloadObjectDetector } from "../../utils/localObjectDetector";
 
 interface DeviceDiagnosticsProps {
   onAllPassed: () => void;
@@ -177,6 +177,7 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
   };
 
   useEffect(() => {
+    preloadObjectDetector();
     runAllTests();
     const frameCheckInterval = setInterval(() => {
       const videoTrack = streamRef.current?.getVideoTracks()[0];

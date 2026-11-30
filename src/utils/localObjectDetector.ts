@@ -24,10 +24,14 @@ async function getCocoSsdModel() {
       const tf = await import("@tensorflow/tfjs");
       await tf.ready();
       const cocoSsd = await import("@tensorflow-models/coco-ssd");
-      return cocoSsd.load({ base: "mobilenet_v2" });
+      return cocoSsd.load({ base: "lite_mobilenet_v2" });
     })();
   }
   return modelPromise;
+}
+
+export function preloadObjectDetector(): void {
+  void getCocoSsdModel().catch(() => {});
 }
 
 const PROHIBITED_DEVICES: Record<string, number> = {

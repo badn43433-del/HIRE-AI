@@ -954,10 +954,10 @@ app.post("/api/proctor/analyze-frame", async (req, res) => {
     }
   }
 
-  if (!simulatedSignals && provider === "local-fallback" && process.env.GROQ_API_KEY && imageBase64) {
+  if (!simulatedSignals && provider === "local-fallback" && process.env.GROQ_API_KEY && process.env.GROQ_VISION_MODEL && imageBase64) {
     try {
       const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
-      const visionModel = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+      const visionModel = process.env.GROQ_VISION_MODEL;
       const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {

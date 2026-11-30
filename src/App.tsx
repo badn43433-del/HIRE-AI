@@ -209,21 +209,23 @@ export default function App() {
             {userRole}
           </span>
 
-          {/* Notifications / Reports Hub Icon */}
-          <button
-            onClick={() => navigate(isReportsPage ? `/${userRole}` : "/reports")}
-            className={`p-2 rounded-full transition-colors cursor-pointer relative ${
-              isReportsPage
-                ? "bg-[#FFFFFF] text-[#0F0F0F]"
-                : "hover:bg-[#272727] text-[#FFFFFF]"
-            }`}
-            title={isReportsPage ? "Back to Dashboard" : "Reports & Alerts"}
-          >
-            <Bell className="h-4 w-4" />
-            {reports.length > 0 && !isReportsPage && (
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
-            )}
-          </button>
+          {/* Notifications / Reports Hub Icon (Interviewer only) */}
+          {userRole === "interviewer" && (
+            <button
+              onClick={() => navigate(isReportsPage ? `/${userRole}` : "/reports")}
+              className={`p-2 rounded-full transition-colors cursor-pointer relative ${
+                isReportsPage
+                  ? "bg-[#FFFFFF] text-[#0F0F0F]"
+                  : "hover:bg-[#272727] text-[#FFFFFF]"
+              }`}
+              title={isReportsPage ? "Back to Dashboard" : "Reports & Alerts"}
+            >
+              <Bell className="h-4 w-4" />
+              {reports.length > 0 && !isReportsPage && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
+              )}
+            </button>
+          )}
 
           <ThemeToggle />
 
@@ -356,24 +358,26 @@ export default function App() {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate("/reports")}
-              className={`w-full flex ${
-                sidebarExpanded
-                  ? "flex-row items-center gap-4 px-3 py-2.5"
-                  : "flex-col items-center justify-center gap-1 py-3 px-1"
-              } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
-                isReportsPage
-                  ? "bg-[#272727] text-[#FFFFFF] font-semibold"
-                  : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
-              }`}
-            >
-              <FileText className="h-5 w-5 shrink-0" />
-              <span className={sidebarExpanded ? "text-xs truncate" : "text-[10px] truncate"}>
-                Reports Hub
-              </span>
-            </button>
+            {userRole === "interviewer" && (
+              <button
+                type="button"
+                onClick={() => navigate("/reports")}
+                className={`w-full flex ${
+                  sidebarExpanded
+                    ? "flex-row items-center gap-4 px-3 py-2.5"
+                    : "flex-col items-center justify-center gap-1 py-3 px-1"
+                } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                  isReportsPage
+                    ? "bg-[#272727] text-[#FFFFFF] font-semibold"
+                    : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
+                }`}
+              >
+                <FileText className="h-5 w-5 shrink-0" />
+                <span className={sidebarExpanded ? "text-xs truncate" : "text-[10px] truncate"}>
+                  Reports Hub
+                </span>
+              </button>
+            )}
           </nav>
 
           <div className="pt-3 border-t border-[#303030] space-y-1">
@@ -451,7 +455,7 @@ export default function App() {
               <Route
                 path="/reports"
                 element={
-                  <ProtectedRoute allowedRoles={["candidate", "interviewer"]}>
+                  <ProtectedRoute allowedRoles={["interviewer"]}>
                     <ReportsHub reports={reports} />
                   </ProtectedRoute>
                 }

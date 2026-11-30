@@ -216,7 +216,10 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
     const aiVisionInterval = setInterval(async () => {
       if (visionInFlight) return;
       const videoTrack = streamRef.current?.getVideoTracks()[0];
-      if (!videoTrack || videoTrack.readyState !== "live" || videoTrack.muted) return;
+      if (!videoTrack || videoTrack.readyState !== "live" || videoTrack.muted) {
+        setVisionStatus("AI Vision: Waiting for camera");
+        return;
+      }
       const frameCheck = analyzeVideoFrameLuma(videoRef.current);
       if (!frameCheck.ready || frameCheck.isBlackFrame) return;
 
@@ -356,6 +359,10 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               <span className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <XCircle className="h-3.5 w-3.5" /> {proctorIssue ? "Proctor Violation" : "Camera Closed / Covered"}
               </span>
+            ) : !testing ? (
+              <span className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
+                <XCircle className="h-3.5 w-3.5" /> Blocked / No Camera
+              </span>
             ) : (
               <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Testing...
@@ -372,15 +379,31 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               muted
               className="w-full h-full object-cover mirror"
             />
-            {(cameraCovered || proctorIssue) && (
+            {(cameraCovered || proctorIssue || (!testing && !diagnostics.camera.passed)) && (
               <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center gap-2">
                 <AlertTriangle className="h-8 w-8 text-rose-400 animate-pulse" />
                 <p className="text-xs font-bold text-rose-300">
-                  {proctorIssue ? "Proctoring Violation Detected" : "Camera Shutter Closed or Lens Covered"}
+                  {proctorIssue
+                    ? "Proctoring Violation Detected"
+                    : cameraCovered
+                      ? "Camera Shutter Closed or Lens Covered"
+                      : "Camera Stream Unavailable"}
                 </p>
                 <p className="text-[11px] text-slate-300 max-w-xs">
-                  {proctorIssue || "Black video frame detected. Open your camera cover or improve lighting to pass pre-flight verification."}
+                  {proctorIssue ||
+                    (cameraCovered
+                      ? "Black video frame detected. Open your camera cover or improve lighting to pass pre-flight verification."
+                      : diagnostics.camera.label)}
                 </p>
+                {!cameraCovered && !proctorIssue && (
+                  <button
+                    type="button"
+                    onClick={runAllTests}
+                    className="mt-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    Retry Camera Permission
+                  </button>
+                )}
               </div>
             )}
             <div className={`absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono flex items-center gap-1.5 border ${
@@ -422,6 +445,10 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
             {diagnostics.microphone.passed ? (
               <span className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Passed
+              </span>
+            ) : !testing ? (
+              <span className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
+                <XCircle className="h-3.5 w-3.5" /> Blocked / No Mic
               </span>
             ) : (
               <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 text-[11px] font-bold rounded-lg flex items-center gap-1">

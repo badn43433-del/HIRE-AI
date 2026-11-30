@@ -20,13 +20,15 @@ interface InterviewerPortalProps {
   interviewerEmail: string;
   reports: AIEvaluationReport[];
   onStartLiveInterview: (interview: ScheduledInterview) => void;
+  searchQuery?: string;
 }
 
 export default function InterviewerPortal({
   interviewerName,
   interviewerEmail,
   reports,
-  onStartLiveInterview
+  onStartLiveInterview,
+  searchQuery = ""
 }: InterviewerPortalProps) {
   // Tabs: "pipeline" | "evaluator" | "comparison" | "reports"
   const [activeTab, setActiveTab] = useState<"pipeline" | "evaluator" | "comparison" | "reports">("pipeline");
@@ -115,158 +117,193 @@ export default function InterviewerPortal({
 
   return (
     <div className="space-y-6">
-      {/* Sub Navigation Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Horizontal Category Chips + Schedule CTA */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#303030]">
+        <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab("pipeline")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "pipeline"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === "pipeline"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
               }`}
           >
-            <Calendar className="h-4 w-4" />
+            <Calendar className="h-3.5 w-3.5" />
             <span>Interview Pipeline</span>
           </button>
 
           <button
             onClick={() => setActiveTab("evaluator")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "evaluator"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === "evaluator"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
               }`}
           >
-            <Video className="h-4 w-4" />
-            <span>Live Co-Pilot & Rubric</span>
+            <Video className="h-3.5 w-3.5" />
+            <span>Live Co-Pilot &amp; Rubric</span>
           </button>
 
           <button
             onClick={() => setActiveTab("comparison")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "comparison"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === "comparison"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
               }`}
           >
-            <BarChart3 className="h-4 w-4" />
+            <BarChart3 className="h-3.5 w-3.5" />
             <span>Candidate Comparison</span>
           </button>
 
           <button
             onClick={() => setActiveTab("reports")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === "reports"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === "reports"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
               }`}
           >
-            <Award className="h-4 w-4" />
+            <Award className="h-3.5 w-3.5" />
             <span>Hiring Verdicts</span>
           </button>
         </div>
 
         <button
           onClick={() => setShowScheduleModal(true)}
-          className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-sky-500 hover:from-indigo-500 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2"
+          className="px-4 py-1.5 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#0F0F0F] font-bold text-xs rounded-full transition-all cursor-pointer flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          <span>Schedule & Invite Candidate</span>
+          <span>Schedule &amp; Invite Candidate</span>
         </button>
       </div>
 
       {/* Tab: Pipeline */}
-      {activeTab === "pipeline" && (
+      {activeTab === "pipeline" && (() => {
+        const q = searchQuery.trim().toLowerCase();
+        const filteredInterviews = q
+          ? interviews.filter(
+              (i) =>
+                i.candidateName.toLowerCase().includes(q) ||
+                i.roleTitle.toLowerCase().includes(q) ||
+                i.department.toLowerCase().includes(q) ||
+                i.candidateEmail.toLowerCase().includes(q)
+            )
+          : interviews;
+
+        return (
         <div className="space-y-6">
           {/* Header Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-              <span className="text-[10px] font-mono text-slate-400 uppercase font-bold block">Assigned Candidates</span>
-              <span className="text-2xl font-heading font-extrabold text-slate-900 dark:text-white mt-1 block">8</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
+              <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Assigned Candidates</span>
+              <span className="text-2xl font-heading font-extrabold text-[#FFFFFF] mt-1 block">{interviews.length}</span>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-              <span className="text-[10px] font-mono text-slate-400 uppercase font-bold block">Scheduled Today</span>
-              <span className="text-2xl font-heading font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 block">2</span>
+            <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
+              <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Scheduled Today</span>
+              <span className="text-2xl font-heading font-extrabold text-[#FFFFFF] mt-1 block">2</span>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-              <span className="text-[10px] font-mono text-slate-400 uppercase font-bold block">Average Integrity Index</span>
-              <span className="text-2xl font-heading font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 block">95.4%</span>
+            <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
+              <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Average Integrity Index</span>
+              <span className="text-2xl font-heading font-extrabold text-emerald-400 mt-1 block">95.4%</span>
             </div>
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 shadow-xs">
-              <span className="text-[10px] font-mono text-slate-400 uppercase font-bold block">Hiring Offer Target</span>
-              <span className="text-2xl font-heading font-extrabold text-sky-600 dark:text-sky-400 mt-1 block">3 Roles</span>
+            <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
+              <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Hiring Offer Target</span>
+              <span className="text-2xl font-heading font-extrabold text-sky-400 mt-1 block">3 Roles</span>
             </div>
           </div>
 
-          {/* Candidates Table */}
-          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 dark:border-slate-700 overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase font-mono tracking-wider flex items-center gap-2">
-                <Users className="h-4 w-4 text-indigo-500" /> Candidate Pipeline & Interview Sessions
+          {/* YouTube-Style Responsive Content Grid for Candidate Sessions */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#FFFFFF] uppercase font-mono tracking-wider flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#AAAAAA]" /> Candidate Pipeline &amp; Interview Sessions
               </h3>
-              <span className="text-xs text-slate-500 font-mono">Real-time DB Sync</span>
+              <span className="text-xs text-[#AAAAAA] font-mono">Real-time DB Sync</span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 font-mono text-[10px] uppercase border-b border-slate-100 dark:border-slate-700">
-                  <tr>
-                    <th className="p-3.5 pl-5">Candidate</th>
-                    <th className="p-3.5">Target Role</th>
-                    <th className="p-3.5">Schedule</th>
-                    <th className="p-3.5">Resume / CV</th>
-                    <th className="p-3.5">Status</th>
-                    <th className="p-3.5 text-right pr-5">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-                  {interviews.map((interview) => (
-                    <tr key={interview.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-750 transition-all">
-                      <td className="p-3.5 pl-5">
-                        <div className="font-bold text-slate-900 dark:text-white">{interview.candidateName}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">{interview.candidateEmail}</div>
-                      </td>
-                      <td className="p-3.5">
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">{interview.roleTitle}</span>
-                        <span className="text-[10px] text-slate-400 font-mono block">{interview.department}</span>
-                      </td>
-                      <td className="p-3.5 font-mono">
-                        <span className="text-indigo-600 dark:text-indigo-400 font-semibold">{interview.scheduledDate}</span>
-                        <span className="text-[10px] text-slate-400 block">{interview.scheduledTime}</span>
-                      </td>
-                      <td className="p-3.5">
-                        <button
-                          onClick={() => setSelectedResumeCandidate(interview)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-[11px] flex items-center gap-1.5 cursor-pointer transition-all"
-                        >
-                          <FileText className="h-3 w-3 text-indigo-500" />
-                          <span>View Resume</span>
-                        </button>
-                      </td>
-                      <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {filteredInterviews.map((interview) => (
+                <div
+                  key={interview.id}
+                  className="group bg-[#0F0F0F] hover:bg-[#272727] rounded-2xl p-2.5 border border-transparent hover:border-[#303030] transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    {/* 16:9 Rounded Thumbnail */}
+                    <div
+                      onClick={() => {
+                        setActiveInterview(interview);
+                        setActiveTab("evaluator");
+                      }}
+                      className="relative aspect-video rounded-xl overflow-hidden bg-[#272727] border border-[#303030] p-4 flex flex-col justify-between cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#0F0F0F]/80 border border-[#303030] text-[#FFFFFF] text-[10px] font-mono font-semibold">
+                          {interview.department}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold">
                           {interview.status.toUpperCase()}
                         </span>
-                      </td>
-                      <td className="p-3.5 text-right pr-5">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => {
-                              setActiveInterview(interview);
-                              setActiveTab("evaluator");
-                            }}
-                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1"
-                          >
-                            <Video className="h-3.5 w-3.5" />
-                            <span>Start / Proctor</span>
-                          </button>
+                      </div>
+
+                      <div className="flex items-center justify-center my-auto">
+                        <div className="h-11 w-11 rounded-full bg-[#0F0F0F]/80 border border-[#303030] flex items-center justify-center text-[#FFFFFF] group-hover:scale-110 transition-transform">
+                          <Video className="h-5 w-5" />
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-mono text-[#AAAAAA] truncate max-w-[140px]">
+                          {interview.candidateEmail}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#0F0F0F]/90 text-[#FFFFFF] text-[10px] font-mono font-bold">
+                          {interview.scheduledTime}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Flex Row Below: Circular Avatar Left + 2-Line Title & Muted Metadata Right */}
+                    <div className="flex gap-3 pt-3 px-1">
+                      <div className="h-9 w-9 rounded-full bg-indigo-600 text-[#FFFFFF] font-bold text-xs flex items-center justify-center shrink-0">
+                        {interview.candidateName.split(" ").map((w) => w[0]).join("")}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h4 className="text-sm font-bold text-[#FFFFFF] line-clamp-2 leading-snug">
+                          {interview.roleTitle}
+                        </h4>
+                        <p className="text-xs text-[#AAAAAA] truncate">
+                          {interview.candidateName}
+                        </p>
+                        <p className="text-[11px] text-[#AAAAAA] font-mono">
+                          {interview.scheduledDate} • {interview.scheduledTime}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Existing Action Buttons Preserved */}
+                  <div className="pt-3 px-1 flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedResumeCandidate(interview)}
+                      className="flex-1 py-1.5 rounded-full bg-[#272727] hover:bg-[#3F3F3F] border border-[#303030] text-[#FFFFFF] font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer transition-all"
+                    >
+                      <FileText className="h-3 w-3" />
+                      <span>Resume</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveInterview(interview);
+                        setActiveTab("evaluator");
+                      }}
+                      className="flex-1 py-1.5 rounded-full bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#0F0F0F] font-bold text-[11px] transition-all cursor-pointer flex items-center justify-center gap-1"
+                    >
+                      <Video className="h-3 w-3" />
+                      <span>Start / Proctor</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Tab: Live Co-Pilot & Rubric Evaluation */}
       {activeTab === "evaluator" && (

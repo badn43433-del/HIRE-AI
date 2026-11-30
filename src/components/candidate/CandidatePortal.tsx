@@ -21,13 +21,15 @@ interface CandidatePortalProps {
   candidateEmail: string;
   reports: AIEvaluationReport[];
   onRefreshReports?: () => void;
+  searchQuery?: string;
 }
 
 export default function CandidatePortal({
   candidateName,
   candidateEmail,
   reports,
-  onRefreshReports
+  onRefreshReports,
+  searchQuery = ""
 }: CandidatePortalProps) {
   // Navigation tabs: "interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards"
   const [currentTab, setCurrentTab] = useState<"interviews" | "diagnostics" | "waiting_room" | "live_room" | "profile" | "scorecards">("interviews");
@@ -91,133 +93,165 @@ export default function CandidatePortal({
 
   return (
     <div className="space-y-6">
-      {/* Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+      {/* Horizontal Category Chips */}
+      <div className="flex items-center gap-2.5 overflow-x-auto pb-2 border-b border-[#303030] no-scrollbar">
         <button
           onClick={() => setCurrentTab("interviews")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             currentTab === "interviews"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
           }`}
         >
-          <Calendar className="h-4 w-4" />
+          <Calendar className="h-3.5 w-3.5" />
           <span>Upcoming Interviews</span>
         </button>
 
         <button
           onClick={() => setCurrentTab("diagnostics")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             currentTab === "diagnostics"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
           }`}
         >
-          <ShieldCheck className="h-4 w-4" />
-          <span>Device & Speed Test</span>
+          <ShieldCheck className="h-3.5 w-3.5" />
+          <span>Device &amp; Speed Test</span>
         </button>
 
         <button
           onClick={() => setCurrentTab("profile")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             currentTab === "profile"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
           }`}
         >
-          <User className="h-4 w-4" />
-          <span>Resume & Profile</span>
+          <User className="h-3.5 w-3.5" />
+          <span>Resume &amp; Profile</span>
         </button>
 
         <button
           onClick={() => setCurrentTab("scorecards")}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
             currentTab === "scorecards"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700"
+              ? "bg-[#FFFFFF] text-[#0F0F0F]"
+              : "bg-[#272727] text-[#FFFFFF] hover:bg-[#3F3F3F] border border-[#303030]"
           }`}
         >
-          <Award className="h-4 w-4" />
+          <Award className="h-3.5 w-3.5" />
           <span>My AI Scorecards</span>
         </button>
       </div>
 
       {/* Main Tab Screen Switcher */}
       <div>
-        {currentTab === "interviews" && (
-          <div className="space-y-6 max-w-5xl mx-auto">
+        {currentTab === "interviews" && (() => {
+          const q = searchQuery.trim().toLowerCase();
+          const filteredInterviews = q
+            ? MOCK_SCHEDULED_INTERVIEWS.filter(
+                (i) =>
+                  i.roleTitle.toLowerCase().includes(q) ||
+                  i.department.toLowerCase().includes(q) ||
+                  i.interviewerName.toLowerCase().includes(q)
+              )
+            : MOCK_SCHEDULED_INTERVIEWS;
+
+          return (
+          <div className="space-y-6">
             {/* Welcome Banner */}
-            <div className="bg-gradient-to-r from-indigo-900 to-slate-900 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-lg border border-indigo-800">
+            <div className="bg-[#272727] rounded-2xl p-6 sm:p-7 text-[#FFFFFF] relative overflow-hidden border border-[#303030]">
               <div className="space-y-2 relative z-10">
-                <span className="px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-[10px] font-mono tracking-wider text-indigo-300 uppercase">
+                <span className="px-3 py-1 rounded-full bg-[#0F0F0F] border border-[#303030] text-[10px] font-mono tracking-wider text-[#AAAAAA] uppercase">
                   Candidate Portal Active
                 </span>
-                <h2 className="text-xl sm:text-2xl font-heading font-extrabold">
+                <h2 className="text-xl sm:text-2xl font-heading font-extrabold text-[#FFFFFF]">
                   Welcome, {candidateName}!
                 </h2>
-                <p className="text-xs text-indigo-200 max-w-xl leading-relaxed">
+                <p className="text-xs text-[#AAAAAA] max-w-xl leading-relaxed">
                   You have scheduled rounds with technical evaluation leads. Review your upcoming interviews below, complete device pre-flight diagnostics, and join when ready.
                 </p>
               </div>
             </div>
 
-            {/* Upcoming Interviews List */}
+            {/* Upcoming Interviews Responsive YouTube-Style Grid */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-indigo-500" /> Scheduled Live Technical Rounds
+                <h3 className="text-sm font-bold text-[#FFFFFF] uppercase font-mono tracking-wider flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[#AAAAAA]" /> Scheduled Live Technical Rounds
                 </h3>
-                <span className="text-xs text-slate-500 font-mono">
-                  {MOCK_SCHEDULED_INTERVIEWS.length} Rounds Active
+                <span className="text-xs text-[#AAAAAA] font-mono">
+                  {filteredInterviews.length} Rounds Active
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {MOCK_SCHEDULED_INTERVIEWS.map((interview) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {filteredInterviews.map((interview) => (
                   <div
                     key={interview.id}
-                    className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                    className="group bg-[#0F0F0F] hover:bg-[#272727] rounded-2xl p-2.5 border border-transparent hover:border-[#303030] transition-all flex flex-col justify-between"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[10px] font-mono font-bold">
-                          {interview.department}
-                        </span>
-                        <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 font-mono">
-                          <Clock className="h-3.5 w-3.5" /> {interview.scheduledDate} • {interview.scheduledTime}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                          {interview.roleTitle}
-                        </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                          Lead Evaluator: <strong className="text-slate-700 dark:text-slate-300">{interview.interviewerName}</strong>
-                        </p>
-                      </div>
-
-                      {/* Required Skills Badges */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {interview.skills?.map((sk, idx) => (
-                          <span key={idx} className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-[10px] font-mono">
-                            {sk}
+                    <div>
+                      {/* 16:9 Rounded Thumbnail */}
+                      <div
+                        onClick={() => handleStartInterviewFlow(interview)}
+                        className="relative aspect-video rounded-xl overflow-hidden bg-[#272727] border border-[#303030] p-4 flex flex-col justify-between cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#0F0F0F]/80 border border-[#303030] text-[#FFFFFF] text-[10px] font-mono font-semibold">
+                            {interview.department}
                           </span>
-                        ))}
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold">
+                            LIVE READY
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-center my-auto">
+                          <div className="h-11 w-11 rounded-full bg-[#0F0F0F]/80 border border-[#303030] flex items-center justify-center text-[#FFFFFF] group-hover:scale-110 transition-transform">
+                            <Video className="h-5 w-5" />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap gap-1">
+                            {interview.skills?.slice(0, 2).map((sk, idx) => (
+                              <span key={idx} className="px-1.5 py-0.5 rounded bg-[#0F0F0F]/80 text-[#AAAAAA] text-[9px] font-mono">
+                                {sk}
+                              </span>
+                            ))}
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded bg-[#0F0F0F]/90 text-[#FFFFFF] text-[10px] font-mono font-bold">
+                            {interview.durationMinutes}:00
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Flex Row Below: Circular Avatar Left + 2-Line Title & Muted Metadata Right */}
+                      <div className="flex gap-3 pt-3 px-1">
+                        <div className="h-9 w-9 rounded-full bg-indigo-600 text-[#FFFFFF] font-bold text-xs flex items-center justify-center shrink-0">
+                          {interview.interviewerName.split(" ").map((w) => w[0]).join("")}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h4 className="text-sm font-bold text-[#FFFFFF] line-clamp-2 leading-snug">
+                            {interview.roleTitle}
+                          </h4>
+                          <p className="text-xs text-[#AAAAAA] truncate">
+                            {interview.interviewerName}
+                          </p>
+                          <p className="text-[11px] text-[#AAAAAA] font-mono">
+                            {interview.scheduledDate} • {interview.scheduledTime}
+                          </p>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-                      <span className="text-[11px] text-slate-400 font-mono">
-                        Duration: {interview.durationMinutes} mins
-                      </span>
-
+                    <div className="pt-3 px-1">
                       <button
                         onClick={() => handleStartInterviewFlow(interview)}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1.5 transform hover:scale-[1.02]"
+                        className="w-full py-2 bg-[#272727] group-hover:bg-[#FFFFFF] text-[#FFFFFF] group-hover:text-[#0F0F0F] font-semibold text-xs rounded-full border border-[#303030] transition-all cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <Video className="h-3.5 w-3.5" />
-                        <span>Pre-Flight & Join</span>
+                        <span>Pre-Flight &amp; Join</span>
                       </button>
                     </div>
                   </div>
@@ -225,7 +259,8 @@ export default function CandidatePortal({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {currentTab === "diagnostics" && (
           <DeviceDiagnostics

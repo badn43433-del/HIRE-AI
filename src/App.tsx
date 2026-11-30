@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
-import { ShieldCheck, FileText, LogOut, ShieldAlert, RefreshCw } from "lucide-react";
+import { ShieldCheck, FileText, LogOut, ShieldAlert, RefreshCw, Menu, Search, Bell, LayoutDashboard, Lock } from "lucide-react";
 
 import AuthPortal from "./components/auth/AuthPortal";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
@@ -37,6 +37,8 @@ export default function App() {
 
   const [reports, setReports] = useState<AIEvaluationReport[]>([]);
   const [extensionLock, setExtensionLock] = useState<ExtensionDetectionResult>(() => detectBrowserExtensions());
+  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   useEffect(() => {
     const check = () => setExtensionLock(detectBrowserExtensions());
@@ -135,131 +137,251 @@ export default function App() {
   const isReportsPage = location.pathname === "/reports";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
-      {/* Decorative backdrop mesh */}
-      <div className="fixed inset-0 bg-[radial-gradient(#6366f108_1px,transparent_1px)] dark:bg-[radial-gradient(#ffffff05_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
+    <div className="min-h-screen bg-[#0F0F0F] text-[#FFFFFF] flex flex-col font-sans transition-colors duration-200">
+      {/* Sticky YouTube-Style Top Navbar */}
+      <header className="sticky top-0 z-40 h-14 bg-[#0F0F0F]/95 backdrop-blur-md border-b border-[#303030] px-3 sm:px-4 flex items-center justify-between gap-3">
+        {/* Left: Hamburger Menu Toggle + Existing App Logo */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSidebarExpanded((prev) => !prev)}
+            className="p-2 rounded-full hover:bg-[#272727] text-[#FFFFFF] transition-colors cursor-pointer"
+            title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label="Toggle navigation sidebar"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
 
-      {/* Primary Enterprise App Header */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          {/* Logo & Brand Title */}
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25">
-              <ShieldCheck className="h-5 w-5" />
+          <div
+            onClick={() => navigate(`/${userRole}`)}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <div className="h-8 w-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-sky-500 flex items-center justify-center text-white shadow-sm">
+              <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h1 className="text-base font-heading font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-sky-600 to-emerald-600 dark:from-indigo-400 dark:via-sky-400 dark:to-emerald-400 bg-clip-text text-transparent">
+                <h1 className="text-sm sm:text-base font-heading font-extrabold tracking-tight text-[#FFFFFF]">
                   HireShield AI
                 </h1>
-                <span className="text-[10px] px-1.5 py-0.2 rounded font-mono font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#272727] text-[#AAAAAA] border border-[#303030]">
                   LIVE
                 </span>
               </div>
-              <p className="text-[9px] text-slate-400 font-mono tracking-widest uppercase">
+              <p className="hidden sm:block text-[9px] text-[#AAAAAA] font-mono tracking-widest uppercase">
                 Enterprise Technical Interview Suite
               </p>
             </div>
           </div>
+        </div>
 
-          {/* Role Badge & Navigation */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span
-              className="hidden md:inline-flex items-center px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400"
-              title="Role is locked for this authenticated session"
-            >
-              {userRole}
-            </span>
-
-            {/* Global Reports Hub Nav button */}
+        {/* Center: Pill-Shaped Search Bar */}
+        <form
+          onSubmit={(e) => e.preventDefault()}
+          className="hidden md:flex flex-1 max-w-xl mx-4 items-center"
+        >
+          <div className="flex w-full items-center bg-[#121212] border border-[#303030] rounded-full overflow-hidden focus-within:border-[#3EA6FF]">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search interviews, candidates, roles, or reports..."
+              className="w-full bg-transparent px-4 py-1.5 text-xs text-[#FFFFFF] placeholder-[#AAAAAA] focus:outline-none"
+            />
             <button
-              onClick={() => navigate(isReportsPage ? `/${userRole}` : "/reports")}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${isReportsPage
-                ? "bg-indigo-600 text-white border-indigo-600"
-                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750"
-                }`}
+              type="submit"
+              className="px-4 py-1.5 bg-[#272727] hover:bg-[#3F3F3F] border-l border-[#303030] text-[#FFFFFF] transition-colors cursor-pointer"
+              title="Search"
             >
-              <FileText className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">
-                {isReportsPage ? "Back to Dashboard" : "Reports Hub"}
-              </span>
-            </button>
-
-            <ThemeToggle />
-
-            {/* User Profile Badge */}
-            <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              <div className="h-6 w-6 rounded-full bg-indigo-600 text-white font-extrabold text-[10px] flex items-center justify-center">
-                {userName.split(" ").map((w) => w[0]).join("")}
-              </div>
-              <div className="hidden sm:block text-left">
-                <span className="block font-sans text-xs text-slate-800 dark:text-slate-200 font-bold max-w-[110px] truncate leading-tight">
-                  {userName}
-                </span>
-                <span className="block text-[9px] font-mono text-indigo-500 uppercase leading-none">
-                  {userRole}
-                </span>
-              </div>
-            </div>
-
-            {/* Logout Button */}
-            <button
-              id="header-logout-btn"
-              onClick={handleLogout}
-              className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs cursor-pointer transition-all flex items-center gap-1.5"
-              title="Sign Out"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
+              <Search className="h-4 w-4" />
             </button>
           </div>
+        </form>
+
+        {/* Right: Notifications, Theme, Profile Avatar, Sign Out */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <span
+            className="hidden lg:inline-flex items-center px-2.5 py-1 rounded-full bg-[#272727] border border-[#303030] text-[10px] font-bold uppercase tracking-wider text-[#FFFFFF]"
+            title="Role is locked for this authenticated session"
+          >
+            {userRole}
+          </span>
+
+          {/* Notifications / Reports Hub Icon */}
+          <button
+            onClick={() => navigate(isReportsPage ? `/${userRole}` : "/reports")}
+            className={`p-2 rounded-full transition-colors cursor-pointer relative ${
+              isReportsPage
+                ? "bg-[#FFFFFF] text-[#0F0F0F]"
+                : "hover:bg-[#272727] text-[#FFFFFF]"
+            }`}
+            title={isReportsPage ? "Back to Dashboard" : "Reports & Alerts"}
+          >
+            <Bell className="h-4 w-4" />
+            {reports.length > 0 && !isReportsPage && (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500" />
+            )}
+          </button>
+
+          <ThemeToggle />
+
+          {/* User Profile Avatar */}
+          <div className="flex items-center gap-2 bg-[#272727] hover:bg-[#303030] px-2.5 py-1 rounded-full border border-[#303030] transition-colors">
+            <div className="h-6 w-6 rounded-full bg-indigo-600 text-white font-extrabold text-[10px] flex items-center justify-center shrink-0">
+              {userName.split(" ").filter(Boolean).map((w) => w[0]).join("") || "U"}
+            </div>
+            <div className="hidden sm:block text-left">
+              <span className="block font-sans text-xs text-[#FFFFFF] font-semibold max-w-[100px] truncate leading-tight">
+                {userName}
+              </span>
+              <span className="block text-[9px] font-mono text-[#AAAAAA] uppercase leading-none">
+                {userRole}
+              </span>
+            </div>
+          </div>
+
+          {/* Logout Button */}
+          <button
+            id="header-logout-btn"
+            onClick={handleLogout}
+            className="p-2 sm:px-3 sm:py-1.5 rounded-full bg-[#272727] hover:bg-rose-950/60 border border-[#303030] hover:border-rose-700 text-[#FFFFFF] hover:text-rose-300 font-semibold text-xs cursor-pointer transition-all flex items-center gap-1.5"
+            title="Sign Out"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Sign Out</span>
+          </button>
         </div>
       </header>
 
-      {/* Protected Routes */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 relative z-10">
-        <Routes>
-          <Route
-            path="/login"
-            element={<Navigate to={`/${userRole}`} replace />}
-          />
-          <Route
-            path="/candidate"
-            element={
-              <ProtectedRoute allowedRoles={["candidate"]}>
-                <CandidatePortal
-                  candidateName={userName}
-                  candidateEmail={userEmail}
-                  reports={reports}
-                  onRefreshReports={loadReports}
-                />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/interviewer"
-            element={
-              <ProtectedRoute allowedRoles={["interviewer"]}>
-                <InterviewerPortal
-                  interviewerName={userName}
-                  interviewerEmail={userEmail}
-                  reports={reports}
-                  onStartLiveInterview={() => navigate("/reports")}
-                />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/reports"
-            element={
-              <ProtectedRoute allowedRoles={["candidate", "interviewer"]}>
-                <ReportsHub reports={reports} />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to={`/${userRole}`} replace />} />
-        </Routes>
-      </main>
+      {/* Shell: Collapsible Left Sidebar + Main Content */}
+      <div className="flex flex-1 min-h-0">
+        {/* YouTube-style Collapsible Left Sidebar */}
+        <aside
+          className={`hidden sm:flex flex-col shrink-0 bg-[#0F0F0F] border-r border-[#303030] py-3 transition-all duration-200 ${
+            sidebarExpanded ? "w-56 px-3" : "w-20 px-2"
+          }`}
+        >
+          <nav className="space-y-1 flex-1">
+            <button
+              type="button"
+              onClick={() => navigate(`/${userRole}`)}
+              className={`w-full flex ${
+                sidebarExpanded
+                  ? "flex-row items-center gap-4 px-3 py-2.5"
+                  : "flex-col items-center justify-center gap-1 py-3 px-1"
+              } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                !isReportsPage
+                  ? "bg-[#272727] text-[#FFFFFF] font-semibold"
+                  : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
+              }`}
+            >
+              <LayoutDashboard className="h-5 w-5 shrink-0" />
+              <span className={sidebarExpanded ? "text-xs truncate" : "text-[10px] truncate"}>
+                Dashboard
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate("/reports")}
+              className={`w-full flex ${
+                sidebarExpanded
+                  ? "flex-row items-center gap-4 px-3 py-2.5"
+                  : "flex-col items-center justify-center gap-1 py-3 px-1"
+              } rounded-xl text-xs font-medium transition-colors cursor-pointer ${
+                isReportsPage
+                  ? "bg-[#272727] text-[#FFFFFF] font-semibold"
+                  : "text-[#AAAAAA] hover:bg-[#272727] hover:text-[#FFFFFF]"
+              }`}
+            >
+              <FileText className="h-5 w-5 shrink-0" />
+              <span className={sidebarExpanded ? "text-xs truncate" : "text-[10px] truncate"}>
+                Reports Hub
+              </span>
+            </button>
+          </nav>
+
+          <div className="pt-3 border-t border-[#303030] space-y-1">
+            <div
+              className={`flex ${
+                sidebarExpanded
+                  ? "flex-row items-center gap-3 px-3 py-2"
+                  : "flex-col items-center justify-center gap-1 py-2 px-1"
+              } rounded-xl text-[#AAAAAA]`}
+              title="Authenticated session role lock"
+            >
+              <Lock className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span className={sidebarExpanded ? "text-[11px] font-mono uppercase truncate" : "text-[9px] font-mono uppercase truncate"}>
+                {userRole}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={`w-full flex ${
+                sidebarExpanded
+                  ? "flex-row items-center gap-4 px-3 py-2.5"
+                  : "flex-col items-center justify-center gap-1 py-3 px-1"
+              } rounded-xl text-xs font-medium text-[#AAAAAA] hover:bg-[#272727] hover:text-rose-400 transition-colors cursor-pointer`}
+            >
+              <LogOut className="h-5 w-5 shrink-0" />
+              <span className={sidebarExpanded ? "text-xs truncate" : "text-[10px] truncate"}>
+                Sign Out
+              </span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Protected Routes */}
+        <main className="flex-1 min-w-0 bg-[#0F0F0F] px-4 sm:px-6 py-5 relative z-10">
+          <div className="max-w-7xl mx-auto">
+            <Routes>
+              <Route
+                path="/login"
+                element={<Navigate to={`/${userRole}`} replace />}
+              />
+              <Route
+                path="/candidate"
+                element={
+                  <ProtectedRoute allowedRoles={["candidate"]}>
+                    <CandidatePortal
+                      candidateName={userName}
+                      candidateEmail={userEmail}
+                      reports={reports}
+                      onRefreshReports={loadReports}
+                      searchQuery={searchQuery}
+                    />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/interviewer"
+                element={
+                  <ProtectedRoute allowedRoles={["interviewer"]}>
+                    <InterviewerPortal
+                      interviewerName={userName}
+                      interviewerEmail={userEmail}
+                      reports={reports}
+                      onStartLiveInterview={() => navigate("/reports")}
+                      searchQuery={searchQuery}
+                    />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  <ProtectedRoute allowedRoles={["candidate", "interviewer"]}>
+                    <ReportsHub reports={reports} />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to={`/${userRole}`} replace />} />
+            </Routes>
+          </div>
+        </main>
+      </div>
 
       {/* Floating Groq-Powered AI Chat Assistant */}
       <AIChatAssistant userRole={userRole} userName={userName} />

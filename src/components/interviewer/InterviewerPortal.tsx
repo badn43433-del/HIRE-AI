@@ -35,7 +35,20 @@ export default function InterviewerPortal({
 
   // Schedule / Invite Candidate Modal
   const todayStr = new Date().toISOString().split("T")[0];
-  const [interviews, setInterviews] = useState<ScheduledInterview[]>(MOCK_SCHEDULED_INTERVIEWS);
+  const [interviews, setInterviews] = useState<ScheduledInterview[]>(() => {
+    try {
+      const deletedIds: string[] = JSON.parse(localStorage.getItem("hireshield_deleted_rounds") || "[]");
+      const saved = localStorage.getItem("hireshield_scheduled_rounds");
+      const customRounds: ScheduledInterview[] = saved ? JSON.parse(saved) : [];
+      const baseMocks = MOCK_SCHEDULED_INTERVIEWS.filter(
+        (m) => !deletedIds.includes(m.id) && !customRounds.some((p) => p.id === m.id)
+      );
+      return [...(Array.isArray(customRounds) ? customRounds : []), ...baseMocks];
+    } catch {
+      // ignore storage errors
+    }
+    return MOCK_SCHEDULED_INTERVIEWS;
+  });
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [newCandidateName, setNewCandidateName] = useState("");
   const [newCandidateEmail, setNewCandidateEmail] = useState("");
@@ -125,6 +138,12 @@ export default function InterviewerPortal({
           "hireshield_scheduled_rounds",
           JSON.stringify(saved.filter((item: ScheduledInterview) => item.id !== interviewId))
         );
+      }
+      if (MOCK_SCHEDULED_INTERVIEWS.some((m) => m.id === interviewId)) {
+        const deletedIds: string[] = JSON.parse(localStorage.getItem("hireshield_deleted_rounds") || "[]");
+        if (!deletedIds.includes(interviewId)) {
+          localStorage.setItem("hireshield_deleted_rounds", JSON.stringify([...deletedIds, interviewId]));
+        }
       }
     } catch {
       // ignore storage errors

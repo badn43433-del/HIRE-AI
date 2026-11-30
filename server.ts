@@ -871,7 +871,7 @@ app.post("/api/proctor/analyze-frame", async (req, res) => {
   let gazeDirection: "center" | "left" | "right" | "up" | "down" = "center";
   let confidence = 0.95;
   let reason = "Single candidate centered and focused on screen.";
-  let provider: "gemini-vision" | "simulated" | "local-fallback" = "local-fallback";
+  let provider: "gemini-vision" | "groq-vision" | "simulated" | "local-fallback" = "local-fallback";
 
   if (simulatedSignals) {
     provider = "simulated";
@@ -951,6 +951,68 @@ app.post("/api/proctor/analyze-frame", async (req, res) => {
       }
     } catch (err: any) {
       console.warn("Gemini Vision frame analysis fallback:", err?.message || err);
+    }
+  }
+
+  if (!simulatedSignals && provider === "local-fallback" && process.env.GROQ_API_KEY && imageBase64) {
+    try {
+      const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+      const visionModel = process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: visionModel,
+          temperature: 0.1,
+          max_tokens: 256,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text:
+                    "Analyze this live interview webcam image for proctoring integrity and respond ONLY with a JSON object having keys: " +
+                    "personCount (integer), multiplePeopleDetected (boolean), phoneDetected (boolean - true if ANY smartphone, mobile phone, tablet, or handheld screen is visible anywhere in the frame), " +
+                    "lookingAway (boolean), gazeDirection ('center' | 'left' | 'right' | 'up' | 'down'), confidence (number 0-1), reason (short string)."
+                },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:image/jpeg;base64,${cleanBase64}`,
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+
+      if (groqRes.ok) {
+        const gData: any = await groqRes.json();
+        const rawText = gData?.choices?.[0]?.message?.content;
+        if (rawText) {
+          const parsed = JSON.parse(rawText);
+          provider = "groq-vision";
+          personCount = typeof parsed.personCount === "number" ? parsed.personCount : 1;
+          multiplePeopleDetected = Boolean(parsed.multiplePeopleDetected) || personCount > 1;
+          phoneDetected = Boolean(parsed.phoneDetected);
+          lookingAway = Boolean(parsed.lookingAway);
+          gazeDirection = ["center", "left", "right", "up", "down"].includes(parsed.gazeDirection)
+            ? parsed.gazeDirection
+            : "center";
+          confidence = typeof parsed.confidence === "number" ? Math.min(1, Math.max(0, parsed.confidence)) : 0.9;
+          reason = typeof parsed.reason === "string" && parsed.reason.trim() ? parsed.reason.trim() : reason;
+        }
+      } else {
+        console.warn("Groq Vision proctoring returned status:", groqRes.status);
+      }
+    } catch (err: any) {
+      console.warn("Groq Vision frame analysis fallback:", err?.message || err);
     }
   }
 

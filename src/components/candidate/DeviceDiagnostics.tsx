@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { DeviceCheckResult } from "../../types";
-import { analyzeVideoFrameLuma } from "../../utils/cameraFrameCheck";
+import { analyzeVideoFrameLuma, captureVideoFrameBase64 } from "../../utils/cameraFrameCheck";
 
 interface DeviceDiagnosticsProps {
   onAllPassed: () => void;
@@ -22,6 +22,8 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
   const [testing, setTesting] = useState(false);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraCovered, setCameraCovered] = useState(false);
+  const [proctorIssue, setProctorIssue] = useState<string | null>(null);
+  const proctorIssueRef = useRef<string | null>(null);
   const [micVolume, setMicVolume] = useState(0);
   const [speedProgress, setSpeedProgress] = useState(0);
   const [speedMetrics, setSpeedMetrics] = useState({
@@ -194,19 +196,74 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
         }));
       } else {
         setCameraCovered(false);
-        setDiagnostics(prev => ({
-          ...prev,
-          camera: {
-            passed: true,
-            label: videoTrack.label || "Default Camera Active",
-            streamActive: true
-          }
-        }));
+        if (!proctorIssueRef.current) {
+          setDiagnostics(prev => ({
+            ...prev,
+            camera: {
+              passed: true,
+              label: videoTrack.label || "Default Camera Active",
+              streamActive: true
+            }
+          }));
+        }
       }
     }, 1000);
 
+    let visionInFlight = false;
+    const aiVisionInterval = setInterval(async () => {
+      if (visionInFlight) return;
+      const videoTrack = streamRef.current?.getVideoTracks()[0];
+      if (!videoTrack || videoTrack.readyState !== "live" || videoTrack.muted) return;
+      const frameCheck = analyzeVideoFrameLuma(videoRef.current);
+      if (!frameCheck.ready || frameCheck.isBlackFrame) return;
+
+      const imageBase64 = captureVideoFrameBase64(videoRef.current, 480, 270);
+      if (!imageBase64) return;
+
+      visionInFlight = true;
+      try {
+        const res = await fetch("/api/proctor/analyze-frame", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64, elapsedSeconds: 0 }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.phoneDetected) {
+            const msg = "Mobile phone or unauthorized electronic device detected in frame";
+            proctorIssueRef.current = msg;
+            setProctorIssue(msg);
+            setDiagnostics(prev => ({
+              ...prev,
+              camera: { passed: false, label: msg, streamActive: false }
+            }));
+          } else if (data.multiplePeopleDetected || (typeof data.personCount === "number" && data.personCount > 1)) {
+            const msg = `Multiple people detected in camera frame (${data.personCount || 2})`;
+            proctorIssueRef.current = msg;
+            setProctorIssue(msg);
+            setDiagnostics(prev => ({
+              ...prev,
+              camera: { passed: false, label: msg, streamActive: false }
+            }));
+          } else {
+            proctorIssueRef.current = null;
+            setProctorIssue(null);
+            setDiagnostics(prev => ({
+              ...prev,
+              camera: { passed: true, label: videoTrack.label || "Default Camera Active", streamActive: true }
+            }));
+          }
+        }
+      } catch {
+        // ignore transient network errors
+      } finally {
+        visionInFlight = false;
+      }
+    }, 3000);
+
     return () => {
       clearInterval(frameCheckInterval);
+      clearInterval(aiVisionInterval);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (audioContextRef.current) audioContextRef.current.close().catch(() => {});
       if (streamRef.current) {
@@ -261,9 +318,9 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               <span className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Passed
               </span>
-            ) : cameraCovered ? (
+            ) : cameraCovered || proctorIssue ? (
               <span className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
-                <XCircle className="h-3.5 w-3.5" /> Camera Closed / Covered
+                <XCircle className="h-3.5 w-3.5" /> {proctorIssue ? "Proctor Violation" : "Camera Closed / Covered"}
               </span>
             ) : (
               <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
@@ -281,29 +338,29 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               muted
               className="w-full h-full object-cover mirror"
             />
-            {cameraCovered && (
+            {(cameraCovered || proctorIssue) && (
               <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center gap-2">
                 <AlertTriangle className="h-8 w-8 text-rose-400 animate-pulse" />
                 <p className="text-xs font-bold text-rose-300">
-                  Camera Shutter Closed or Lens Covered
+                  {proctorIssue ? "Proctoring Violation Detected" : "Camera Shutter Closed or Lens Covered"}
                 </p>
                 <p className="text-[11px] text-slate-300 max-w-xs">
-                  Black video frame detected. Open your camera cover or improve lighting to pass pre-flight verification.
+                  {proctorIssue || "Black video frame detected. Open your camera cover or improve lighting to pass pre-flight verification."}
                 </p>
               </div>
             )}
             <div className={`absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono flex items-center gap-1.5 border ${
-              cameraCovered
+              cameraCovered || proctorIssue
                 ? "text-rose-400 border-rose-500/40"
                 : "text-emerald-400 border-emerald-500/30"
             }`}>
-              <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${cameraCovered ? "bg-rose-400" : "bg-emerald-400"}`} />
-              {cameraCovered ? "BLACK FRAME • SHUTTER CLOSED" : "LIVE 30 FPS • 1280x720"}
+              <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${cameraCovered || proctorIssue ? "bg-rose-400" : "bg-emerald-400"}`} />
+              {cameraCovered ? "BLACK FRAME • SHUTTER CLOSED" : proctorIssue ? "PROCTOR ALERT • DEVICE BLOCKED" : "LIVE 30 FPS • 1280x720"}
             </div>
             <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-300 border border-slate-700">
               Facial Detection:{" "}
-              <span className={cameraCovered || !diagnostics.camera.passed ? "text-rose-400 font-bold" : "text-indigo-400 font-bold"}>
-                {cameraCovered ? "BLOCKED (NO VIDEO)" : diagnostics.camera.passed ? "READY" : "WAITING"}
+              <span className={cameraCovered || proctorIssue || !diagnostics.camera.passed ? "text-rose-400 font-bold" : "text-indigo-400 font-bold"}>
+                {cameraCovered ? "BLOCKED (NO VIDEO)" : proctorIssue ? "VIOLATION" : diagnostics.camera.passed ? "READY" : "WAITING"}
               </span>
             </div>
           </div>

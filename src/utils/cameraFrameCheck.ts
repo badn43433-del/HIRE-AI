@@ -50,3 +50,24 @@ export function analyzeVideoFrameLuma(video: HTMLVideoElement | null): FrameChec
     return { ready: false, isBlackFrame: false, avgLuma: 0, maxLuma: 0 };
   }
 }
+
+let captureCanvas: HTMLCanvasElement | null = null;
+
+export function captureVideoFrameBase64(video: HTMLVideoElement | null, width = 480, height = 270): string | null {
+  if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+    return null;
+  }
+  try {
+    if (!captureCanvas) {
+      captureCanvas = document.createElement("canvas");
+    }
+    captureCanvas.width = width;
+    captureCanvas.height = height;
+    const ctx = captureCanvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(video, 0, 0, width, height);
+    return captureCanvas.toDataURL("image/jpeg", 0.72);
+  } catch {
+    return null;
+  }
+}

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { UserRole } from "../../types";
-import { isSupabaseConnected, signInWithSupabase, signUpWithSupabase, signInWithGoogle } from "../../supabaseClient";
+import { isSupabaseConnected, signInWithSupabase, signUpWithSupabase, signInWithGoogle, isGoogleOAuthEnabled } from "../../supabaseClient";
 import { detectBrowserExtensions, ExtensionDetectionResult } from "../../utils/extensionDetector";
 
 interface AuthPortalProps {
@@ -49,6 +49,7 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [extensionCheck, setExtensionCheck] = useState<ExtensionDetectionResult>(() => detectBrowserExtensions());
+  const [googleOAuthEnabled, setGoogleOAuthEnabled] = useState(false);
 
   const runExtensionScan = () => {
     const result = detectBrowserExtensions();
@@ -81,6 +82,7 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
         }
       })
       .catch(() => { });
+    isGoogleOAuthEnabled().then(setGoogleOAuthEnabled).catch(() => setGoogleOAuthEnabled(false));
   }, []);
 
   // Quick fill sandbox accounts
@@ -598,31 +600,33 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
               )}
             </button>
 
-            <button
-              id="auth-google-btn"
-              type="button"
-              disabled={isSubmitting || extensionCheck.detected}
-              onClick={async () => {
-                setErrorText("");
-                const ext = detectBrowserExtensions();
-                setExtensionCheck(ext);
-                if (ext.detected) {
-                  setErrorText("Disable browser extensions before signing in with Google.");
-                  return;
-                }
-                localStorage.setItem("hireshield_role", selectedRole);
-                setIsSubmitting(true);
-                const { error } = await signInWithGoogle();
-                if (error) {
-                  setIsSubmitting(false);
-                  setErrorText(error);
-                }
-              }}
-              className="w-full py-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-sky-400" />
-              <span>Continue with Google ({selectedRole.toUpperCase()})</span>
-            </button>
+            {googleOAuthEnabled && (
+              <button
+                id="auth-google-btn"
+                type="button"
+                disabled={isSubmitting || extensionCheck.detected}
+                onClick={async () => {
+                  setErrorText("");
+                  const ext = detectBrowserExtensions();
+                  setExtensionCheck(ext);
+                  if (ext.detected) {
+                    setErrorText("Disable browser extensions before signing in with Google.");
+                    return;
+                  }
+                  localStorage.setItem("hireshield_role", selectedRole);
+                  setIsSubmitting(true);
+                  const { error } = await signInWithGoogle();
+                  if (error) {
+                    setIsSubmitting(false);
+                    setErrorText(error);
+                  }
+                }}
+                className="w-full py-2.5 bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-sky-400" />
+                <span>Continue with Google ({selectedRole.toUpperCase()})</span>
+              </button>
+            )}
 
             <div className="text-center pt-2">
               <p className="text-xs text-slate-400">

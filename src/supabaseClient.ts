@@ -182,6 +182,20 @@ export async function signOutSupabase(): Promise<void> {
   }
 }
 
+export async function isGoogleOAuthEnabled(): Promise<boolean> {
+  if (!supabaseClient) return false;
+  try {
+    const settingsRes = await fetch(`${SUPABASE_URL.replace(/\/$/, "")}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    if (!settingsRes.ok) return false;
+    const settings = await settingsRes.json();
+    return Boolean(settings?.external?.google);
+  } catch {
+    return false;
+  }
+}
+
 export async function signInWithGoogle(): Promise<{ error: string | null }> {
   if (!supabaseClient) {
     return { error: "Google OAuth requires Supabase configuration (VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY)." };

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { DeviceCheckResult } from "../../types";
+import { analyzeVideoFrameLuma } from "../../utils/cameraFrameCheck";
 
 interface DeviceDiagnosticsProps {
   onAllPassed: () => void;
@@ -20,6 +21,7 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
   // Test states
   const [testing, setTesting] = useState(false);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraCovered, setCameraCovered] = useState(false);
   const [micVolume, setMicVolume] = useState(0);
   const [speedProgress, setSpeedProgress] = useState(0);
   const [speedMetrics, setSpeedMetrics] = useState({
@@ -172,7 +174,39 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
 
   useEffect(() => {
     runAllTests();
+    const frameCheckInterval = setInterval(() => {
+      const videoTrack = streamRef.current?.getVideoTracks()[0];
+      if (!videoTrack || videoTrack.readyState !== "live" || videoTrack.muted) {
+        return;
+      }
+      const res = analyzeVideoFrameLuma(videoRef.current);
+      if (!res.ready) return;
+
+      if (res.isBlackFrame) {
+        setCameraCovered(true);
+        setDiagnostics(prev => ({
+          ...prev,
+          camera: {
+            passed: false,
+            label: "Camera shutter closed or lens covered (black frame detected)",
+            streamActive: false
+          }
+        }));
+      } else {
+        setCameraCovered(false);
+        setDiagnostics(prev => ({
+          ...prev,
+          camera: {
+            passed: true,
+            label: videoTrack.label || "Default Camera Active",
+            streamActive: true
+          }
+        }));
+      }
+    }, 1000);
+
     return () => {
+      clearInterval(frameCheckInterval);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
       if (audioContextRef.current) audioContextRef.current.close().catch(() => {});
       if (streamRef.current) {
@@ -227,6 +261,10 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               <span className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Passed
               </span>
+            ) : cameraCovered ? (
+              <span className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
+                <XCircle className="h-3.5 w-3.5" /> Camera Closed / Covered
+              </span>
             ) : (
               <span className="px-2.5 py-1 bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 text-[11px] font-bold rounded-lg flex items-center gap-1">
                 <RefreshCw className="h-3.5 w-3.5 animate-spin" /> Testing...
@@ -243,13 +281,30 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
               muted
               className="w-full h-full object-cover mirror"
             />
-            {/* Fallback avatar if stream not visually rendered */}
-            <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-emerald-400 flex items-center gap-1.5 border border-emerald-500/30">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              LIVE 30 FPS • 1280x720
+            {cameraCovered && (
+              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center gap-2">
+                <AlertTriangle className="h-8 w-8 text-rose-400 animate-pulse" />
+                <p className="text-xs font-bold text-rose-300">
+                  Camera Shutter Closed or Lens Covered
+                </p>
+                <p className="text-[11px] text-slate-300 max-w-xs">
+                  Black video frame detected. Open your camera cover or improve lighting to pass pre-flight verification.
+                </p>
+              </div>
+            )}
+            <div className={`absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono flex items-center gap-1.5 border ${
+              cameraCovered
+                ? "text-rose-400 border-rose-500/40"
+                : "text-emerald-400 border-emerald-500/30"
+            }`}>
+              <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${cameraCovered ? "bg-rose-400" : "bg-emerald-400"}`} />
+              {cameraCovered ? "BLACK FRAME • SHUTTER CLOSED" : "LIVE 30 FPS • 1280x720"}
             </div>
             <div className="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] font-mono text-slate-300 border border-slate-700">
-              Facial Detection: <span className="text-indigo-400 font-bold">READY</span>
+              Facial Detection:{" "}
+              <span className={cameraCovered || !diagnostics.camera.passed ? "text-rose-400 font-bold" : "text-indigo-400 font-bold"}>
+                {cameraCovered ? "BLOCKED (NO VIDEO)" : diagnostics.camera.passed ? "READY" : "WAITING"}
+              </span>
             </div>
           </div>
 
@@ -387,21 +442,40 @@ export default function DeviceDiagnostics({ onAllPassed, candidateName }: Device
       </div>
 
       {/* Confirmation & Proceed Action */}
-      <div className="bg-gradient-to-r from-indigo-900 to-slate-900 rounded-3xl p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg border border-indigo-800">
+      <div className={`rounded-3xl p-6 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg border ${
+        allPassed
+          ? "bg-gradient-to-r from-indigo-900 to-slate-900 border-indigo-800"
+          : "bg-slate-900 border-rose-500/50"
+      }`}>
         <div className="space-y-1 text-center sm:text-left">
-          <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-bold font-mono">
-            <CheckCircle2 className="h-4 w-4" /> ALL PRE-FLIGHT CHECKS PASSED
-          </div>
-          <h3 className="text-base font-bold">Your workstation is certified for live technical evaluation</h3>
-          <p className="text-xs text-indigo-200">
-            Click below to enter the Virtual Waiting Room. Your interviewer will admit you shortly.
-          </p>
+          {allPassed ? (
+            <>
+              <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-bold font-mono">
+                <CheckCircle2 className="h-4 w-4" /> ALL PRE-FLIGHT CHECKS PASSED
+              </div>
+              <h3 className="text-base font-bold">Your workstation is certified for live technical evaluation</h3>
+              <p className="text-xs text-indigo-200">
+                Click below to enter the Virtual Waiting Room. Your interviewer will admit you shortly.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center justify-center sm:justify-start gap-2 text-rose-400 text-xs font-bold font-mono">
+                <AlertTriangle className="h-4 w-4" /> CAMERA / DEVICE CHECK REQUIRED
+              </div>
+              <h3 className="text-base font-bold">{diagnostics.camera.label}</h3>
+              <p className="text-xs text-slate-300">
+                Open your physical camera shutter, uncover the lens, and ensure your microphone is active before continuing.
+              </p>
+            </>
+          )}
         </div>
 
         <button
           id="proceed-waiting-room-btn"
           onClick={onAllPassed}
-          className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/25 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap transform hover:scale-[1.02]"
+          disabled={!allPassed}
+          className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/25 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap transform hover:scale-[1.02] disabled:transform-none disabled:shadow-none"
         >
           <span>Enter Waiting Room</span>
           <ArrowRight className="h-4 w-4" />

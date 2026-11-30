@@ -16,6 +16,7 @@ import CodingEditor from "./CodingEditor";
 import WhiteboardCanvas from "./WhiteboardCanvas";
 import AIProctoringHUD from "../ai/AIProctoringHUD";
 import { ScheduledInterview, ChatMessage, SuspiciousActivity } from "../../types";
+import { analyzeVideoFrameLuma } from "../../utils/cameraFrameCheck";
 
 interface LiveInterviewSuiteProps {
   interview: ScheduledInterview;
@@ -136,7 +137,46 @@ export default function LiveInterviewSuite({
   useEffect(() => {
     sessionStorage.setItem("hireshield_active_session_id", interview.id);
     startDefaultMedia();
+    let consecutiveBlackFrames = 0;
+    let blackFrameFlagged = false;
+
+    const frameCheckInterval = setInterval(() => {
+      const videoTrack = localStreamRef.current?.getVideoTracks()[0];
+      if (!videoTrack || videoTrack.readyState !== "live" || videoTrack.muted || !videoTrack.enabled) {
+        return;
+      }
+      const res = analyzeVideoFrameLuma(candidateVideoRef.current);
+      if (!res.ready) return;
+
+      if (res.isBlackFrame) {
+        consecutiveBlackFrames += 1;
+        if (consecutiveBlackFrames >= 2 && !blackFrameFlagged) {
+          blackFrameFlagged = true;
+          const msg = "Camera shutter closed or lens covered (black video frame detected). Open your camera cover to resume.";
+          setCameraBlockedReason(msg);
+          setMalpracticeEvents(prev => [
+            {
+              id: `cam-cover-${Date.now()}`,
+              type: "no_face",
+              timestamp: new Date().toISOString(),
+              description: msg,
+              severity: "high",
+            },
+            ...prev,
+          ]);
+          setTrustScore(prev => Math.max(30, prev - 15));
+        }
+      } else {
+        consecutiveBlackFrames = 0;
+        if (blackFrameFlagged) {
+          blackFrameFlagged = false;
+          setCameraBlockedReason(null);
+        }
+      }
+    }, 1500);
+
     return () => {
+      clearInterval(frameCheckInterval);
       sessionStorage.removeItem("hireshield_active_session_id");
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach(t => t.stop());

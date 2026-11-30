@@ -238,6 +238,15 @@ export default function InterviewerPortal({
             )
           : interviews;
 
+        const scheduledTodayCount = interviews.filter(
+          (i) => i.scheduledDate === todayStr || i.scheduledDate.toLowerCase() === "today"
+        ).length;
+        const avgIntegrity = reports.length > 0
+          ? (reports.reduce((sum, r) => sum + Math.max(0, 100 - r.suspicionScore), 0) / reports.length).toFixed(1)
+          : "100.0";
+        const uniqueRolesCount = new Set(interviews.map((i) => i.roleTitle.trim()).filter(Boolean)).size;
+        const shortlistedCount = reports.filter((r) => r.shortlistStatus === "SHORTLISTED").length;
+
         return (
         <div className="space-y-6">
           {/* Header Stats */}
@@ -248,16 +257,26 @@ export default function InterviewerPortal({
             </div>
             <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
               <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Scheduled Today</span>
-              <span className="text-2xl font-heading font-extrabold text-[#FFFFFF] mt-1 block">2</span>
+              <span className="text-2xl font-heading font-extrabold text-[#FFFFFF] mt-1 block">{scheduledTodayCount}</span>
             </div>
             <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
               <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Average Integrity Index</span>
-              <span className="text-2xl font-heading font-extrabold text-emerald-400 mt-1 block">95.4%</span>
+              <span className="text-2xl font-heading font-extrabold text-emerald-400 mt-1 block">{avgIntegrity}%</span>
             </div>
-            <div className="bg-[#272727] rounded-2xl p-4 border border-[#303030]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("reports")}
+              className="bg-[#272727] hover:bg-[#303030] rounded-2xl p-4 border border-[#303030] text-left transition-colors cursor-pointer"
+              title="View Hiring Verdicts & Shortlisted Candidates"
+            >
               <span className="text-[10px] font-mono text-[#AAAAAA] uppercase font-bold block">Hiring Offer Target</span>
-              <span className="text-2xl font-heading font-extrabold text-sky-400 mt-1 block">3 Roles</span>
-            </div>
+              <span className="text-2xl font-heading font-extrabold text-sky-400 mt-1 block">
+                {uniqueRolesCount} {uniqueRolesCount === 1 ? "Role" : "Roles"}
+              </span>
+              <span className="text-[10px] font-mono text-[#AAAAAA] mt-0.5 block">
+                {shortlistedCount} Shortlisted • View Verdicts →
+              </span>
+            </button>
           </div>
 
           {/* YouTube-Style Responsive Content Grid for Candidate Sessions */}

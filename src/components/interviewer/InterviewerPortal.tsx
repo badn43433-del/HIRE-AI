@@ -113,6 +113,69 @@ export default function InterviewerPortal({
   const [copiedPromptIdx, setCopiedPromptIdx] = useState<number | null>(null);
   const [pushedChallenge, setPushedChallenge] = useState<string | null>(null);
 
+  interface ComparisonCandidate {
+    id: string;
+    name: string;
+    subtitle: string;
+    overallScore: number;
+    algorithmScore: number;
+    systemDesignScore: number;
+    communicationScore: number;
+    proctorIntegrity: string;
+    notes: string;
+  }
+
+  const [comparisonCandidates, setComparisonCandidates] = useState<ComparisonCandidate[]>(() => {
+    const defaults: ComparisonCandidate[] = [
+      {
+        id: "cmp-sarah",
+        name: "Sarah Jenkins",
+        subtitle: "Completed Round 2 • Recommendation: STRONG HIRE",
+        overallScore: 92,
+        algorithmScore: 95,
+        systemDesignScore: 90,
+        communicationScore: 94,
+        proctorIntegrity: "96% (Verified)",
+        notes: "Exemplary async architecture skills. Designed clean queue flush mechanisms with optimal React render isolation.",
+      },
+      {
+        id: "cmp-david",
+        name: "David Chen",
+        subtitle: "Completed Round 2 • Recommendation: HIRE",
+        overallScore: 86,
+        algorithmScore: 88,
+        systemDesignScore: 86,
+        communicationScore: 84,
+        proctorIntegrity: "82% (1 Tab Switch)",
+        notes: "Strong system design thinking. Slight hesitation in explaining React hook dependency arrays, but recovered well.",
+      },
+    ];
+    try {
+      const saved = JSON.parse(localStorage.getItem("hireshield_comparison_candidates") || "null");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return defaults;
+  });
+  const [showAddCompare, setShowAddCompare] = useState(false);
+  const [cmpName, setCmpName] = useState("");
+  const [cmpVerdict, setCmpVerdict] = useState("STRONG HIRE");
+  const [cmpAlgo, setCmpAlgo] = useState(90);
+  const [cmpSys, setCmpSys] = useState(88);
+  const [cmpComm, setCmpComm] = useState(90);
+  const [cmpTrust, setCmpTrust] = useState(95);
+  const [cmpNotes, setCmpNotes] = useState("");
+
+  const persistComparison = (next: ComparisonCandidate[]) => {
+    setComparisonCandidates(next);
+    try {
+      localStorage.setItem("hireshield_comparison_candidates", JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
   const handleCreateInterview = (e: React.FormEvent) => {
     e.preventDefault();
     setScheduleError(null);
@@ -600,85 +663,230 @@ export default function InterviewerPortal({
       {/* Tab: Candidate Comparison Matrix */}
       {activeTab === "comparison" && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 dark:border-slate-700 p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Cohort Candidate Benchmark Comparison</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Comparing finalists for Senior Frontend UI Architect role</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Comparing finalists side-by-side across technical, design, and integrity metrics</p>
               </div>
-              <span className="px-3 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-mono font-bold rounded-xl">
-                2 Shortlisted Finalists
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="px-3 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-mono font-bold rounded-xl">
+                  {comparisonCandidates.length} {comparisonCandidates.length === 1 ? "Finalist" : "Finalists"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAddCompare((prev) => !prev)}
+                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-all"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{showAddCompare ? "Close" : "Add Candidate"}</span>
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Candidate 1 */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">Sarah Jenkins</h4>
-                    <p className="text-[10px] text-slate-400 font-mono">Completed Round 2 • Recommendation: STRONG HIRE</p>
+            {showAddCompare && (
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-indigo-500/40 space-y-4">
+                {reports.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold block">
+                      Quick Add from Evaluated Reports:
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {reports.map((rep) => {
+                        const alreadyAdded = comparisonCandidates.some(
+                          (c) => c.name.toLowerCase() === rep.candidateName.toLowerCase()
+                        );
+                        return (
+                          <button
+                            key={rep.id}
+                            type="button"
+                            disabled={alreadyAdded}
+                            onClick={() => {
+                              const overall = Math.round(
+                                (rep.technicalScore + rep.confidenceScore + rep.communicationScore) / 3
+                              );
+                              const trust = Math.max(0, 100 - rep.suspicionScore);
+                              persistComparison([
+                                ...comparisonCandidates,
+                                {
+                                  id: `cmp-${rep.id}`,
+                                  name: rep.candidateName,
+                                  subtitle: `${rep.jobTitle} • Verdict: ${rep.shortlistStatus}`,
+                                  overallScore: overall,
+                                  algorithmScore: rep.technicalScore,
+                                  systemDesignScore: rep.confidenceScore,
+                                  communicationScore: rep.communicationScore,
+                                  proctorIntegrity: `${trust}% (${rep.suspiciousActivities.length} Alerts)`,
+                                  notes: rep.qualitativeNotes.overallRecommendation,
+                                },
+                              ]);
+                              setShowAddCompare(false);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
+                          >
+                            <Plus className="h-3 w-3 text-indigo-500" />
+                            <span>{rep.candidateName} ({rep.technicalScore}%)</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <span className="text-base font-heading font-extrabold text-emerald-600 dark:text-emerald-400">92/100</span>
-                </div>
+                )}
 
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex justify-between">
-                    <span>Algorithm Score:</span>
-                    <strong className="text-indigo-600">95%</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>System Design:</span>
-                    <strong className="text-sky-600">90%</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Communication:</span>
-                    <strong className="text-emerald-600">94%</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Proctor Integrity:</span>
-                    <strong className="text-teal-600">96% (Verified)</strong>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-white dark:bg-slate-800 rounded-xl text-[11px] text-slate-600 dark:text-slate-300 font-sans border border-slate-200 dark:border-slate-700">
-                  "Exemplary async architecture skills. Designed clean queue flush mechanisms with optimal React render isolation."
-                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!cmpName.trim()) return;
+                    const overall = Math.round((Number(cmpAlgo) + Number(cmpSys) + Number(cmpComm)) / 3);
+                    persistComparison([
+                      ...comparisonCandidates,
+                      {
+                        id: `cmp-${Date.now().toString(36)}`,
+                        name: cmpName.trim(),
+                        subtitle: `Evaluated • Recommendation: ${cmpVerdict}`,
+                        overallScore: overall,
+                        algorithmScore: Number(cmpAlgo),
+                        systemDesignScore: Number(cmpSys),
+                        communicationScore: Number(cmpComm),
+                        proctorIntegrity: `${Number(cmpTrust)}% (Verified)`,
+                        notes: cmpNotes.trim() || "Added to cohort benchmark comparison.",
+                      },
+                    ]);
+                    setCmpName("");
+                    setCmpNotes("");
+                    setShowAddCompare(false);
+                  }}
+                  className="grid grid-cols-1 sm:grid-cols-6 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800"
+                >
+                  <input
+                    type="text"
+                    value={cmpName}
+                    onChange={(e) => setCmpName(e.target.value)}
+                    placeholder="Candidate Name"
+                    required
+                    className="sm:col-span-2 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <select
+                    value={cmpVerdict}
+                    onChange={(e) => setCmpVerdict(e.target.value)}
+                    className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  >
+                    <option value="STRONG HIRE">STRONG HIRE</option>
+                    <option value="HIRE">HIRE</option>
+                    <option value="LEANING HIRE">LEANING HIRE</option>
+                    <option value="STANDBY">STANDBY</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={cmpAlgo}
+                    onChange={(e) => setCmpAlgo(Number(e.target.value))}
+                    placeholder="Algo %"
+                    title="Algorithm Score %"
+                    className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={cmpSys}
+                    onChange={(e) => setCmpSys(Number(e.target.value))}
+                    placeholder="Sys %"
+                    title="System Design %"
+                    className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={cmpComm}
+                    onChange={(e) => setCmpComm(Number(e.target.value))}
+                    placeholder="Comm %"
+                    title="Communication %"
+                    className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    value={cmpNotes}
+                    onChange={(e) => setCmpNotes(e.target.value)}
+                    placeholder="Evaluator comparison notes..."
+                    className="sm:col-span-4 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={cmpTrust}
+                    onChange={(e) => setCmpTrust(Number(e.target.value))}
+                    placeholder="Trust %"
+                    title="Proctor Integrity %"
+                    className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl cursor-pointer"
+                  >
+                    Add to Compare
+                  </button>
+                </form>
               </div>
+            )}
 
-              {/* Candidate 2 */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">David Chen</h4>
-                    <p className="text-[10px] text-slate-400 font-mono">Completed Round 2 • Recommendation: HIRE</p>
-                  </div>
-                  <span className="text-base font-heading font-extrabold text-indigo-600 dark:text-indigo-400">86/100</span>
-                </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {comparisonCandidates.map((cand) => (
+                <div
+                  key={cand.id}
+                  className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">{cand.name}</h4>
+                        <p className="text-[10px] text-slate-400 font-mono">{cand.subtitle}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`text-base font-heading font-extrabold ${
+                          cand.overallScore >= 90 ? "text-emerald-600 dark:text-emerald-400" : "text-indigo-600 dark:text-indigo-400"
+                        }`}>
+                          {cand.overallScore}/100
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => persistComparison(comparisonCandidates.filter((c) => c.id !== cand.id))}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer"
+                          title={`Remove ${cand.name} from comparison`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
-                <div className="space-y-2 text-xs font-mono">
-                  <div className="flex justify-between">
-                    <span>Algorithm Score:</span>
-                    <strong className="text-indigo-600">88%</strong>
+                    <div className="space-y-2 text-xs font-mono">
+                      <div className="flex justify-between">
+                        <span>Algorithm Score:</span>
+                        <strong className="text-indigo-600">{cand.algorithmScore}%</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>System Design:</span>
+                        <strong className="text-sky-600">{cand.systemDesignScore}%</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Communication:</span>
+                        <strong className="text-emerald-600">{cand.communicationScore}%</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Proctor Integrity:</span>
+                        <strong className="text-teal-600">{cand.proctorIntegrity}</strong>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>System Design:</span>
-                    <strong className="text-sky-600">86%</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Communication:</span>
-                    <strong className="text-emerald-600">84%</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Proctor Integrity:</span>
-                    <strong className="text-amber-500">82% (1 Tab Switch)</strong>
-                  </div>
-                </div>
 
-                <div className="p-3 bg-white dark:bg-slate-800 rounded-xl text-[11px] text-slate-600 dark:text-slate-300 font-sans border border-slate-200 dark:border-slate-700">
-                  "Strong system design thinking. Slight hesitation in explaining React hook dependency arrays, but recovered well."
+                  <div className="p-3 bg-white dark:bg-slate-800 rounded-xl text-[11px] text-slate-600 dark:text-slate-300 font-sans border border-slate-200 dark:border-slate-700">
+                    "{cand.notes}"
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>

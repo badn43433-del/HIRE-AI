@@ -456,7 +456,7 @@ export default function App() {
                 path="/reports"
                 element={
                   <ProtectedRoute allowedRoles={["interviewer"]}>
-                    <ReportsHub reports={reports} />
+                    <ReportsHub reports={reports} onRefreshReports={loadReports} />
                   </ProtectedRoute>
                 }
               />

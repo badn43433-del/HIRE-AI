@@ -1329,6 +1329,19 @@ app.post("/api/reports/:id/status", (req, res) => {
   res.json({ success: true, report: db.reports[reportIndex] });
 });
 
+// API: Delete a candidate report
+app.delete("/api/reports/:id", (req, res) => {
+  const { id } = req.params;
+  const db = loadDB();
+  const reportIndex = db.reports.findIndex(r => r.id === id);
+  if (reportIndex === -1) {
+    return res.status(404).json({ error: "Candidate report not found" });
+  }
+  db.reports.splice(reportIndex, 1);
+  saveDB(db);
+  res.json({ success: true, deletedId: id });
+});
+
 // GET: Retrieve all active and completed sessions (for HR real-time monitoring panel)
 app.get("/api/sessions", (req, res) => {
   const db = loadDB();

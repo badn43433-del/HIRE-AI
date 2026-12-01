@@ -7,27 +7,43 @@ import React, { useState, useEffect } from "react";
 import { 
   FileText, Award, ShieldCheck, Download, Search, 
   Sparkles, ExternalLink, Filter, CheckCircle2, AlertTriangle, 
-  Printer, ArrowRight, UserCheck, Video
+  Printer, ArrowRight, UserCheck, Video, Trash2
 } from "lucide-react";
 import { AIEvaluationReport } from "../../types";
 
 interface ReportsHubProps {
   reports: AIEvaluationReport[];
   onSelectReport?: (report: AIEvaluationReport) => void;
+  onRefreshReports?: () => void;
 }
 
-export default function ReportsHub({ reports, onSelectReport }: ReportsHubProps) {
+export default function ReportsHub({ reports, onSelectReport, onRefreshReports }: ReportsHubProps) {
   const [selectedReport, setSelectedReport] = useState<AIEvaluationReport | null>(reports[0] || null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+
+  const visibleReports = reports.filter((r) => !deletedIds.includes(r.id));
 
   useEffect(() => {
-    if (!selectedReport && reports.length > 0) {
-      setSelectedReport(reports[0]);
+    if ((!selectedReport || deletedIds.includes(selectedReport.id)) && visibleReports.length > 0) {
+      setSelectedReport(visibleReports[0]);
+    } else if (visibleReports.length === 0) {
+      setSelectedReport(null);
     }
-  }, [reports, selectedReport]);
+  }, [reports, selectedReport, deletedIds]);
 
-  const filteredReports = reports.filter(r => {
+  const handleDeleteReport = async (reportId: string) => {
+    setDeletedIds((prev) => (prev.includes(reportId) ? prev : [...prev, reportId]));
+    try {
+      await fetch(`/api/reports/${encodeURIComponent(reportId)}`, { method: "DELETE" });
+      if (onRefreshReports) onRefreshReports();
+    } catch {
+      // keep optimistic removal on UI
+    }
+  };
+
+  const filteredReports = visibleReports.filter(r => {
     const matchesSearch = r.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           r.jobTitle.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFilter = statusFilter === "ALL" || r.shortlistStatus === statusFilter;
@@ -109,15 +125,29 @@ export default function ReportsHub({ reports, onSelectReport }: ReportsHubProps)
                       : "bg-slate-50 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 hover:border-slate-300"
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-xs text-slate-900 dark:text-white">{r.candidateName}</span>
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold ${
-                      r.shortlistStatus === "SHORTLISTED"
-                        ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
-                        : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                    }`}>
-                      {r.shortlistStatus}
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-xs text-slate-900 dark:text-white truncate">{r.candidateName}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold ${
+                        r.shortlistStatus === "SHORTLISTED"
+                          ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400"
+                          : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      }`}>
+                        {r.shortlistStatus}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteReport(r.id);
+                        }}
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
+                        title={`Delete report for ${r.candidateName}`}
+                        aria-label={`Delete report for ${r.candidateName}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{r.jobTitle}</p>
                   <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">

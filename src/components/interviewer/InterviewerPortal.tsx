@@ -63,7 +63,25 @@ export default function InterviewerPortal({
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [newCandidateName, setNewCandidateName] = useState("");
   const [newCandidateEmail, setNewCandidateEmail] = useState("");
+  const [availableRoles, setAvailableRoles] = useState<string[]>(() => {
+    const defaults = [
+      "Senior Frontend UI Architect",
+      "Cybersecurity & Proctoring Architect",
+      "AI & NLP Platform Alchemist",
+    ];
+    try {
+      const saved = JSON.parse(localStorage.getItem("hireshield_custom_roles") || "[]");
+      if (Array.isArray(saved)) {
+        return [...defaults, ...saved.filter((r: string) => typeof r === "string" && !defaults.includes(r))];
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return defaults;
+  });
   const [newRoleTitle, setNewRoleTitle] = useState("Senior Frontend UI Architect");
+  const [isAddingCustomRole, setIsAddingCustomRole] = useState(false);
+  const [customRoleInput, setCustomRoleInput] = useState("");
   const [newDate, setNewDate] = useState(todayStr);
   const [newTime, setNewTime] = useState("15:00");
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -773,17 +791,62 @@ export default function InterviewerPortal({
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Target Role Title</label>
                     <select
-                      value={newRoleTitle}
-                      onChange={(e) => setNewRoleTitle(e.target.value)}
+                      value={isAddingCustomRole ? "__add_new__" : newRoleTitle}
+                      onChange={(e) => {
+                        if (e.target.value === "__add_new__") {
+                          setIsAddingCustomRole(true);
+                        } else {
+                          setIsAddingCustomRole(false);
+                          setNewRoleTitle(e.target.value);
+                        }
+                      }}
                       className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
                     >
-                      <option value="Senior Frontend UI Architect">Senior Frontend UI Architect</option>
-                      <option value="Cybersecurity & Proctoring Architect">Cybersecurity & Proctoring Architect</option>
-                      <option value="AI & NLP Platform Alchemist">AI & NLP Platform Alchemist</option>
+                      {availableRoles.map((roleOpt) => (
+                        <option key={roleOpt} value={roleOpt}>
+                          {roleOpt}
+                        </option>
+                      ))}
+                      <option value="__add_new__">+ Add New Role...</option>
                     </select>
+
+                    {isAddingCustomRole && (
+                      <div className="flex items-center gap-2 pt-1">
+                        <input
+                          type="text"
+                          value={customRoleInput}
+                          onChange={(e) => setCustomRoleInput(e.target.value)}
+                          placeholder="Enter new role title (e.g. Full-Stack Python Engineer)"
+                          className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-indigo-500 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const trimmed = customRoleInput.trim();
+                            if (!trimmed) return;
+                            if (!availableRoles.includes(trimmed)) {
+                              const nextRoles = [...availableRoles, trimmed];
+                              setAvailableRoles(nextRoles);
+                              try {
+                                localStorage.setItem("hireshield_custom_roles", JSON.stringify(nextRoles));
+                              } catch {
+                                // ignore storage errors
+                              }
+                            }
+                            setNewRoleTitle(trimmed);
+                            setCustomRoleInput("");
+                            setIsAddingCustomRole(false);
+                          }}
+                          className="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                        >
+                          Add Role
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">

@@ -167,17 +167,34 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
     if (isSupabaseConnected() && !isDemoAccount) {
       setIsSubmitting(true);
       const { session, user, profile, error } = await signInWithSupabase(email, password, selectedRole);
-      setIsSubmitting(false);
-      if (error || !session || !user) {
-        setErrorText(error || "Invalid email or password.");
+      if (!error && session && user) {
+        setIsSubmitting(false);
+        onLoginSuccess(
+          profile?.name || user.user_metadata?.full_name || name || email.split("@")[0],
+          profile?.email || user.email || email.trim().toLowerCase(),
+          profile?.role || selectedRole,
+          profile?.id || user.id
+        );
         return;
       }
-      onLoginSuccess(
-        profile?.name || user.user_metadata?.full_name || name || email.split("@")[0],
-        profile?.email || user.email || email.trim().toLowerCase(),
-        profile?.role || selectedRole,
-        profile?.id || user.id
-      );
+      // Fallback to local Express DB if account was registered locally (e.g. during Supabase email rate limit)
+      try {
+        const localRes = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        if (localRes.ok) {
+          const localData = await localRes.json();
+          setIsSubmitting(false);
+          handleSendOtp(localData.user.email, localData.user.role, localData.user.name);
+          return;
+        }
+      } catch {
+        // ignore and surface Supabase error
+      }
+      setIsSubmitting(false);
+      setErrorText(error || "Invalid email or password.");
       return;
     }
 
@@ -241,31 +258,34 @@ export default function AuthPortal({ onLoginSuccess }: AuthPortalProps) {
 
     if (isSupabaseConnected() && !isDemoAccount) {
       setIsSubmitting(true);
-      const { session, user, profile, error, needsEmailConfirmation } = await signUpWithSupabase(
+      const { session, user, profile, error, needsEmailConfirmation, rateLimited } = await signUpWithSupabase(
         email,
         password,
         name,
         selectedRole
       );
-      setIsSubmitting(false);
-      if (error) {
-        setErrorText(error);
+      if (!rateLimited && !error?.toLowerCase().includes("rate limit")) {
+        setIsSubmitting(false);
+        if (error) {
+          setErrorText(error);
+          return;
+        }
+        if (needsEmailConfirmation) {
+          setSuccessText("Account created! Please check your email to confirm your address before signing in.");
+          setAuthMode("login");
+          return;
+        }
+        if (session && user) {
+          onLoginSuccess(
+            profile?.name || name.trim(),
+            profile?.email || user.email || email.trim().toLowerCase(),
+            profile?.role || selectedRole,
+            profile?.id || user.id
+          );
+        }
         return;
       }
-      if (needsEmailConfirmation) {
-        setSuccessText("Account created! Please check your email to confirm your address before signing in.");
-        setAuthMode("login");
-        return;
-      }
-      if (session && user) {
-        onLoginSuccess(
-          profile?.name || name.trim(),
-          profile?.email || user.email || email.trim().toLowerCase(),
-          profile?.role || selectedRole,
-          profile?.id || user.id
-        );
-      }
-      return;
+      // Supabase hit its free-tier email rate limit -> seamlessly fall back to local Express registration + OTP
     }
 
     // Local Express mode: persist user record + userId before OTP

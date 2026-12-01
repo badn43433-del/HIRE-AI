@@ -144,6 +144,7 @@ export async function signUpWithSupabase(
   profile: { id: string; name: string; email: string; role: UserRole } | null;
   error: string | null;
   needsEmailConfirmation: boolean;
+  rateLimited?: boolean;
 }> {
   if (!supabaseClient) {
     return { session: null, user: null, profile: null, error: "Supabase is not configured.", needsEmailConfirmation: false };
@@ -158,7 +159,8 @@ export async function signUpWithSupabase(
     },
   });
   if (error) {
-    return { session: null, user: null, profile: null, error: error.message, needsEmailConfirmation: false };
+    const isRateLimited = error.status === 429 || error.message.toLowerCase().includes("rate limit");
+    return { session: null, user: null, profile: null, error: error.message, needsEmailConfirmation: false, rateLimited: isRateLimited };
   }
   if (!data.user) {
     return { session: null, user: null, profile: null, error: "Account creation failed: no user ID returned.", needsEmailConfirmation: false };
